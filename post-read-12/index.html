@@ -1,0 +1,632 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NLP: BERT in Action</title><style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:flex;align-items:center;justify-content:center;font:700 12px var(--sans);color:#fff;min-width:0;overflow:hidden}
+.pnode{cursor:pointer}.pnode rect,.pnode ellipse{fill:var(--surface);stroke:var(--orange);stroke-width:2}
+.pnode.sel rect,.pnode.sel ellipse{fill:var(--orange)}.pnode.sel text{fill:#fff}
+code{overflow-wrap:anywhere}.big{font:700 28px var(--serif);color:var(--orange)}
+.cardrev{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.cardrev b{display:inline-block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+
+code{overflow-wrap:anywhere}
+.hm{border-collapse:collapse;width:100%}.hm td,.hm th{padding:6px 8px;text-align:center;font:13px var(--mono);border:1px solid var(--line)}.hm th{background:var(--orange-wash);font-weight:700}.hm th.rw{text-align:left;cursor:pointer}
+.hm th.rw[aria-pressed=true],.hm th.rw:hover{background:var(--orange);color:#fff}
+.rng{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rng input[type=range]{flex:1;min-width:160px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--orange-wash);border:1px solid var(--line);font:700 12px var(--sans);margin:2px}
+.hit{border-left:4px solid var(--orange);background:#fff;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+.hit small{display:block;color:var(--muted);font-family:var(--mono)}
+svg text{font-family:var(--sans)}
+
+.ent{padding:1px 6px;border-radius:6px;border-bottom:3px solid;font-weight:600;white-space:nowrap}
+.ent small{font:700 10px var(--sans);margin-left:5px;letter-spacing:.04em;opacity:.85}
+.e-DRUG{background:#F4D7BF;border-color:#B84A12}.e-DIS{background:#DDE3CC;border-color:#4E5B3A}.e-SYM{background:#F5E1AE;border-color:#B07A12}
+select{font:inherit;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+.pnode text{pointer-events:none}
+</style></head><body><a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 12</div>
+ <h1>BERT in Action: Pretraining, Fine-Tuning and Disease Entity Extraction</h1>
+ <p>See how BERT is pretrained, then fine-tune it to pull disease names out of medical abstracts.</p>
+ <div class="chips"><span>Named entity recognition</span><span>Encoder-only BERT</span><span>Masked language modelling</span><span>Next sentence prediction</span><span>WordPiece</span><span>Token classification</span><span>Precision · recall · F1</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#story">Story</a></li><li><a href="#s1">1 · Business case</a></li><li><a href="#s2">2 · BERT</a></li><li><a href="#s3">3 · Pretraining</a></li><li><a href="#s4">4 · Bidirectional</a></li><li><a href="#s5">5 · WordPiece</a></li><li><a href="#s6">6 · Types</a></li><li><a href="#s7">7 · Dataset</a></li><li><a href="#s8">8 · Token labels</a></li><li><a href="#s9">9 · Training</a></li><li><a href="#s10">10 · Extraction</a></li><li><a href="#s11">11 · Landscape</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+<section class="sec" id="story"><div class="story"><span class="num">The story · Cedar Index</span>
+ <p>Cedar Index is a (fictional) research foundation that keeps a searchable index of diseases mentioned in medical literature. Dr. Anika Sen leads a small curation team. New abstracts arrive faster than the team can read them.</p>
+ <p style="margin:0">Her request is precise: “For every abstract, show me which diseases are mentioned, in the author&#39;s own words.” She is not asking what the abstract is about. She is asking us to point at the exact words.</p></div>
+ <div class="callout tan"><strong class="k">About the numbers on this page</strong><p>BERT downloads and GPU training were not re-run. Every model output, count, loss and score on this page is the class notebook&#39;s printed output. The small pure-Python helpers (WordPiece matching, phrase search, phrase reconstruction, the parameter formula) are re-implemented live in the page and give the same results as the notebook.</p></div></section>
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>The business case: identifying diseases in medical articles</h2>
+ <p>Researchers need to find every paper that mentions a given disease. Keyword search struggles because:</p>
+ <ul><li>one disease has many names and abbreviations (“hereditary hemochromatosis”, “HH”);</li><li>new variants and wordings keep appearing;</li><li>the same letters can mean a gene in one sentence and a disease in another (“APC”).</li></ul>
+ <h3>Why this is NER and not classification</h3>
+ <div class="card" id="ne"><div class="ctitle">“Patients with cystic fibrosis often develop lung infections .” · pick a task</div><div class="tabs" role="group" aria-label="Task" id="ne-t"></div><div id="ne-o" aria-live="polite" style="margin-top:10px"></div></div>
+ <div class="tw"><table><thead><tr><th></th><th>Text classification</th><th>Named Entity Recognition (NER)</th></tr></thead><tbody><tr><td><strong>Question answered</strong></td><td>“What is this document about?”</td><td>“Which exact words name a disease?”</td></tr><tr><td><strong>Output</strong></td><td>One label per document</td><td>One label per token</td></tr><tr><td><strong>Number of answers</strong></td><td>Fixed</td><td>Zero, one or many mentions</td></tr><tr><td><strong>Newsroom analogy</strong></td><td>Filing a folder into a drawer</td><td>Running a highlighter over the page</td></tr></tbody></table></div>
+ <p>Classification gives one answer for the sentence and can never say where a disease appears. NER gives every word its own label: B marks a disease word and O everything else.</p>
+ <h3>Using BERT with limited training data</h3>
+ <p>The corpus has under 800 expert-annotated abstracts, because specialist annotation is slow and costly. A large network trained from random weights on so little text would memorise it. Instead we start from BERT, which has already learned how English works from billions of words, and fine-tune it.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🎓</span><div><strong>Analogy.</strong> Hiring someone who already reads English fluently and teaching them to spot disease names, instead of teaching a newcomer both at once. Before it can recognise a disease name it has never seen, the model needs grammar, context and word parts such as “-osis”.</div></div>
+</section>
+<section class="sec" id="s2"><span class="num">Section 2</span><h2>Introduction to BERT</h2>
+ <p>BERT stands for <strong>Bidirectional Encoder Representations from Transformers</strong> (Google, 2018). Why it reached state-of-the-art results:</p>
+ <ul><li><strong>Deep bidirectional context:</strong> every token sees the words on both sides in every layer.</li><li><strong>Very large pretraining</strong> on unlabelled text, so labels are needed only for the final task.</li><li><strong>One backbone, many tasks:</strong> a small output layer is added and the whole model is fine-tuned.</li><li>At release it set new best results on GLUE (general language understanding) and SQuAD (question answering).</li></ul>
+ <h3>Encoder-only architecture</h3>
+ <p>BERT keeps the encoder stack from Class 11 and drops the decoder. It does not write new text; it builds a rich representation of text it is given, which suits labelling tasks. Token, segment and position embeddings enter at the bottom of the 12-layer stack (BERT Base).</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🔍</span><div><strong>Analogy.</strong> A very attentive reader who annotates a document but does not write a reply.</div></div>
+ <div class="card" id="rv"><div class="ctitle">RNN / LSTM vs BERT · pick a row</div><div class="tabs" role="group" aria-label="Row" id="rv-t"></div><div id="rv-o" aria-live="polite"></div></div>
+ <p>BERT&#39;s weakness is the last row: it cannot read a whole paper in one pass, which is why the notebook works sentence by sentence.</p>
+ <h3>Word embedding models vs pretrained models</h3>
+ <div class="tw"><table><thead><tr><th></th><th>Word2Vec-style embeddings (Class 5)</th><th>Pretrained model such as BERT</th></tr></thead><tbody><tr><td><strong>Vector for a word</strong></td><td>One fixed vector</td><td>Depends on the sentence</td></tr><tr><td><strong>What is reused</strong></td><td>A lookup table</td><td>A whole network</td></tr><tr><td><strong>“cell” in biology and in prison</strong></td><td>Same vector</td><td>Different vectors</td></tr></tbody></table></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">📖</span><div><strong>Analogy.</strong> A dictionary gives one printed entry per word. A fluent reader understands the word according to the sentence around it.</div></div>
+ <div class="card" id="cv"><div class="ctitle">The word “culture” in three sentences · cosine similarity of BERT vectors</div><div class="tabs" role="group" aria-label="Sentences" id="cv-t"></div><div class="bars" id="cv-b"></div><p id="cv-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>The same word received three different vectors. The two laboratory uses are closer to each other than to the workplace use. A static embedding table would have returned identical vectors all three times.</p>
+ <div class="quiz" data-q="Quiz 1. How does a BERT vector for a word differ from a Word2Vec vector?" data-a="2" data-opts='["It is stored once in a lookup table and reused in every sentence", "It is built only from the words that appear before that word", "It is computed from the sentence, so it changes with the context", "It is produced by a decoder that writes the sentence word by word"]' data-e="BERT passes the whole sentence through its encoder, so the same word receives different vectors in different contexts."></div>
+</section>
+<section class="sec" id="s3"><span class="num">Section 3</span><h2>BERT pretraining</h2>
+ <p>BERT was pretrained on BooksCorpus (about 800 million words) and English Wikipedia (about 2,500 million words). Nobody labelled this text by hand: the training questions are created from the text itself. Two tasks are trained together: <strong>Masked Language Modelling (MLM)</strong>, guessing hidden words, and <strong>Next Sentence Prediction (NSP)</strong>, deciding whether sentence B really follows sentence A.</p>
+ <h3>Masked Language Modelling</h3>
+ <p>15% of the tokens are chosen for prediction. Of those:</p>
+ <div class="card" id="ml"><div class="ctitle">The 80 / 10 / 10 recipe · slide the number of candidate tokens</div><div class="rng"><label for="ml-r">Candidate tokens in the text <strong id="ml-v"></strong></label><input id="ml-r" type="range" min="5" max="200" step="1" value="40"></div><div class="bars" id="ml-b"></div><p id="ml-o" aria-live="polite" style="margin:8px 0 0"></p><div class="tabs" role="group" aria-label="Branch" id="ml-t"></div><div id="ml-w" aria-live="polite"></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">📝</span><div><strong>Analogy.</strong> A fill-in-the-blank exam in which a few other words have been quietly swapped.</div></div>
+ <div class="card" id="mx"><div class="ctitle">A training example made from plain text (notebook output)</div><p class="mono" style="margin:0 0 6px"><strong>BEFORE:</strong> [CLS] cystic fibrosis is an inherited disease that damages the lungs and the digestive system. it is caused by mutations in a single gene. [SEP]</p><p class="mono" style="margin:0 0 6px"><strong>AFTER :</strong> [CLS] cystic fibrosis is an inherited disease that damages the <mark>[MASK]</mark> and the digestive system <mark>[MASK]</mark> it <mark>[MASK]</mark> caused by mutations in a single gene. [SEP]</p><p style="margin:0"><strong>Hidden answers:</strong> <span class="mono">fi</span>, <span class="mono">lungs</span>, <span class="mono">.</span>, <span class="mono">is</span></p></div>
+ <p>No human labels were used. Only the chosen positions carry an answer; every other position is marked −100 and ignored by the loss. Here four positions were chosen, but only three show [MASK]: the other one fell into the “random token” or “original token” branch, so the text looks unchanged there. Pretraining repeats this over billions of words.</p>
+ <details class="code"><summary>Show the masking function</summary><pre><code>def mask_for_mlm(token_ids, mask_prob=0.15):
+    ids = np.array(token_ids)
+    labels = np.full(len(ids), -100)                       # -100 = not scored
+    candidates = [i for i, t in enumerate(ids) if t not in tokenizer.all_special_ids]
+    n_chosen = max(1, int(round(len(candidates) * mask_prob)))
+
+    for i in rng.choice(candidates, size=n_chosen, replace=False):
+        labels[i] = ids[i]                                 # remember the answer
+        draw = rng.random()
+        if draw &lt; 0.8:
+            ids[i] = tokenizer.mask_token_id
+        elif draw &lt; 0.9:
+            ids[i] = rng.integers(len(tokenizer))          # random replacement
+    return ids, labels</code></pre></details>
+ <h3>Next Sentence Prediction</h3>
+ <p>Half of the training pairs use the real next sentence (IsNext) and half a random sentence (NotNext). The pair is packed into one input, <span class="mono">[CLS] sentence A [SEP] sentence B [SEP]</span>. Token type ids are 0 for sentence A and 1 for sentence B, and the final vector of [CLS] answers the question.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🗃️</span><div><strong>Analogy.</strong> Shuffling pages from different reports and asking whether two pages belong together.</div></div>
+ <div class="card" id="ns"><div class="ctitle">Packed input for “The patient complained of a persistent cough.” + “A chest scan showed signs of infection in the left lung.”</div><div id="ns-o" style="line-height:2.2"></div><p style="margin:8px 0 0">Segment 0 (sentence A) and segment 1 (sentence B). Later, in Section 8, each input holds one sentence and the ids are all zero.</p></div>
+ <div class="card" id="np"><div class="ctitle">Probability that B follows A (NSP head) · pick the second sentence</div><div class="tabs" role="group" aria-label="Pair" id="np-t"></div><div class="bars" id="np-b"></div><p id="np-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <div class="card" id="tp"><div class="ctitle">MLM head: “Insulin is used to treat [MASK].” · top 5 guesses</div><div class="bars" id="tp-b"></div><p style="margin:8px 0 0">For the hidden position the model ranks every token in the vocabulary. It was never told what insulin does in a labelled lesson; any sensible guess comes from patterns in its pretraining text.</p></div>
+ <h3>Combining the two losses</h3>
+ <div class="mono" style="font-size:18px;text-align:center;margin:10px 0">L<sub>total</sub> = L<sub>MLM</sub> + L<sub>NSP</sub></div>
+ <p>L<sub>MLM</sub> is the average cross-entropy over the chosen token positions; L<sub>NSP</sub> is the cross-entropy of the two-way IsNext / NotNext decision. Both come from one forward pass, and their gradients update the same encoder.</p>
+ <div class="card" id="ls"><div class="ctitle">Losses for one example (notebook output)</div><div class="bars" id="ls-b"></div><p style="margin:8px 0 0">The two numbers are simply added, so one backward pass teaches the encoder both word-level prediction and sentence-level relationships.</p></div>
+ <h3>Why both tasks, and what kind of learning is this?</h3>
+ <div class="tw"><table><thead><tr><th>Task</th><th>Teaches</th><th>Level</th></tr></thead><tbody><tr><td>MLM</td><td>Grammar, word meaning, context</td><td>Token</td></tr><tr><td>NSP</td><td>Whether two pieces of text are connected</td><td>Sentence</td></tr></tbody></table></div>
+ <p>Later research (for example RoBERTa) found that NSP added little and removed it, so treat NSP as part of the original design, not a requirement. Pretraining is <strong>self-supervised</strong>, because the labels come from the text itself. The full recipe, large unlabelled pretraining followed by fine-tuning on a small labelled set, is often described as <strong>semi-supervised</strong> learning.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📚</span><div><strong>Analogy.</strong> Years of general reading (no marking) followed by a short, supervised course in one speciality.</div></div>
+ <div class="card"><div class="ctitle">AI task 1 · Mask whole words, not pieces</div><p><strong>The problem.</strong> If only one piece of a long medical word is hidden, the remaining pieces can give the answer away.</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“Modify this masked language modelling function so that when any WordPiece of a word is chosen, all pieces of that word (those starting with ##) are masked together. Keep the share of masked tokens close to 15%.” (paste in <span class='mono'>mask_for_mlm</span>)</td></tr><tr><th>Verify, do not trust</th><td>Run it on a sentence containing “hemochromatosis” many times. Write an assertion that no word is ever partly masked, and measure the average share of hidden tokens.</td></tr><tr><th>Integrate</th><td>Add it as <span class='mono'>mask_whole_words</span>, then compare <span class='mono'>top_predictions</span> on a sentence with one piece hidden and with the whole word hidden.</td></tr><tr><th>Reflection</th><td>Which version forces the model to rely more on the surrounding sentence?</td></tr></tbody></table></div></div>
+</section>
+<section class="sec" id="s4"><span class="num">Section 4</span><h2>Bidirectionality</h2>
+ <p>To predict a hidden word, BERT uses the words on its left and right at the same time. A left-to-right model such as GPT may only use the words that came before.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧩</span><div><strong>Analogy.</strong> Solving a crossword square with letters from both directions, compared with guessing the next word while someone is still speaking.</div></div>
+ <div class="card" id="bd"><div class="ctitle">Who can see whom? · tokens: the [MASK] was broken</div><div class="tabs" role="group" aria-label="Model" id="bd-t"></div><div class="tw"><table class="hm" id="bd-m"></table></div><p id="bd-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>The only difference is the attention mask, the same look-ahead mask built in Class 11. With the left-to-right mask, the clue “broken” is invisible at the masked position.</p>
+ <div class="card" id="ed"><div class="ctitle">“the doctor said the [MASK] …” · pick an ending (all share the same start)</div><div class="tabs" role="group" aria-label="Ending" id="ed-t"></div><div class="bars" id="ed-b"></div><p id="ed-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>All three sentences start identically, so any change in the predictions comes from the words after the mask. With the informative ending removed (“the doctor said the [MASK].”), the guesses spread over more general words (words 0.337, same 0.133, name 0.082, obvious 0.063, last 0.061, word 0.053). That is a stand-in for the left-only situation, not a run of GPT.</p>
+ <div class="card" id="vs"><div class="ctitle">BERT vs GPT-style · pick a row</div><div class="tabs" role="group" aria-label="Row" id="vs-t"></div><div id="vs-o" aria-live="polite"></div></div>
+ <p>For finding disease names we care about the words after the disease: “APC mutations” suggests a gene, “APC patients” suggests a disease.</p>
+ <div class="quiz" data-q="Quiz 2. Three inputs shared the same start but BERT&#x27;s guesses at the mask could differ. Why?" data-a="0" data-opts='["BERT also uses the words that follow the mask to make its guess", "BERT picks a random word each time the same start is repeated", "BERT retrains its weights on each new sentence before guessing", "BERT looks only at the words that come before the masked position"]' data-e="BERT is bidirectional, so the different endings after the mask change the prediction."></div>
+</section>
+<section class="sec" id="s5"><span class="num">Section 5</span><h2>WordPiece tokenization</h2>
+ <p>A vocabulary of whole words would be enormous, and any word missing from it would become out of vocabulary (OOV). WordPiece keeps common words whole and splits unfamiliar words into subwords. A piece that continues a word starts with <span class="mono">##</span>. The algorithm is <strong>greedy longest match first</strong>: take the longest piece from the start of the word that exists in the vocabulary, then repeat on the remainder.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧱</span><div><strong>Analogy.</strong> Building a rare word from a box of reusable blocks instead of manufacturing a new block for every word.</div></div>
+ <div class="card" id="wp"><div class="ctitle">Toy WordPiece · vocabulary of nine pieces: fibro, ##sis, ##ma, neuro, ##fibro, ##mat, ##osis, scl, ##ero · type a word</div><div class="rng"><label for="wp-i">Word</label><input id="wp-i" type="text" value="neurofibromatosis" style="flex:1;min-width:200px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div><div class="tabs" role="group" aria-label="Example" id="wp-t"></div><div id="wp-o" aria-live="polite" style="margin-top:10px"></div></div>
+ <p>“neurofibromatosis” never appeared in the vocabulary, yet it was represented by known parts. “zebra” had no matching pieces, so it became [UNK].</p>
+ <div class="card" id="wr"><div class="ctitle">The real bert-base-uncased tokenizer · pick a term</div><div class="tabs" role="group" aria-label="Term" id="wr-t"></div><div id="wr-o" aria-live="polite" style="margin-top:10px"></div></div>
+ <p>Everyday words stay whole, while rare medical terms break into several pieces. BERT&#39;s tokenizer returns [UNK] only in unusual cases, such as a 101-character string of “a”. The uncased tokenizer also lowercased “BRCA1”. The vocabulary has <strong>30,522</strong> entries, of which <strong>5,828</strong> are ## continuation pieces: small enough to train efficiently, yet able to cover words it has never stored. The price is that one word may occupy several tokens, so labels must follow the tokens.</p>
+ <details class="code"><summary>Show the WordPiece code</summary><pre><code>def wordpiece(word, vocab):
+    pieces, start = [], 0
+    while start &lt; len(word):
+        end = len(word)
+        while end &gt; start:
+            piece = word[start:end] if start == 0 else &quot;##&quot; + word[start:end]
+            if piece in vocab:
+                break                      # longest match found
+            end -= 1
+        if end == start:
+            return [&quot;[UNK]&quot;]               # nothing matches: give up on this word
+        pieces.append(piece)
+        start = end
+    return pieces</code></pre></details>
+</section>
+<section class="sec" id="s6"><span class="num">Section 6</span><h2>Types and applications of BERT</h2>
+ <div class="card" id="pc"><div class="ctitle">Base and Large · pick a size</div><div class="tabs" role="group" aria-label="Size" id="pc-t"></div><div id="pc-o" aria-live="polite"></div><div class="bars" id="pc-b"></div></div>
+ <p>The notebook&#39;s formula counts embeddings, attention, feed-forward layers, normalization and the pooler. It reproduces the loaded Base model exactly (109,482,240), close to the 110 million quoted in the paper. The number of heads does not appear in the formula, because heads divide the hidden size between them.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📘</span><div><strong>Analogy.</strong> Two editions of the same reference book, one pocket-sized and one full, each printed with or without capital letters.</div></div>
+ <p><strong>Uncased</strong> models lowercase text (and strip accents) before tokenizing; <strong>cased</strong> models keep the difference between “ALS” and “als”. In medical text capitals often change meaning, so cased models can help NER; the class uses bert-base-uncased and suggests comparing the two as an experiment.</p>
+ <h3>Applications and their Hugging Face classes</h3>
+ <div class="card" id="hd"><div class="ctitle">Output shapes of three heads on one 5-token input · pick a task</div><div class="tabs" role="group" aria-label="Task" id="hd-t"></div><div id="hd-o" aria-live="polite"></div></div>
+ <p>Tiny untrained models were built only to compare shapes. Token classification returns three scores for each of the five tokens, the shape disease extraction needs.</p>
+ <details class="code"><summary>Show the parameter formula</summary><pre><code>def bert_parameters(hidden, layers, intermediate, vocab=30522, positions=512, segments=2):
+    embeddings = (vocab + positions + segments) * hidden + 2 * hidden
+    attention = 4 * (hidden * hidden + hidden) + 2 * hidden        # Q, K, V, output, norm
+    feed_forward = (hidden * intermediate + intermediate
+                    + intermediate * hidden + hidden + 2 * hidden)
+    pooler = hidden * hidden + hidden
+    return embeddings + layers * (attention + feed_forward) + pooler</code></pre></details>
+</section>
+<section class="sec" id="s7"><span class="num">Section 7</span><h2>Dataset preparation and EDA</h2>
+ <p>The NCBI disease corpus holds <strong>793</strong> PubMed abstracts in which experts marked every disease mention, released as training (593), development (100) and testing (100) files. Each mention has one of four categories:</p>
+ <div class="card" id="cat"><div class="ctitle">Four mention categories · click one</div><div class="tabs" role="group" aria-label="Category" id="cat-t"></div><div id="cat-o" aria-live="polite"></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🖍️</span><div><strong>Analogy.</strong> An editor marking a page with four coloured pens, one colour for each category.</div></div>
+ <p>Experts made these marks by hand; our code must carry them to the model without losing or inventing any. In the tagged files each mention is wrapped like this:</p>
+ <p class="mono" style="font-size:14px">… a homologue of the &lt;category="Modifier"&gt;adenomatous polyposis coli tumour&lt;/category&gt; suppressor …</p>
+ <p>The notebook first tries the official NCBI download. If unavailable it falls back to a public GitHub copy in PubTator format (text plus character positions) and rebuilds the same tags, inserting from the end of the text so earlier positions do not shift. In the printed run the official source worked: 593 / 100 / 100 abstracts.</p>
+ <div class="card" id="pl"><div class="ctitle">Parsing a tagged line · click “Strip tags”</div><div class="tabs" role="group" aria-label="View" id="pl-t"></div><div id="pl-o" aria-live="polite" style="margin-top:10px"></div></div>
+ <div class="quiz" data-q="Quiz 3. What does parse_line produce from one tagged line of the corpus?" data-a="3" data-opts='["A single label stating which disease the whole abstract is about", "A list of WordPiece ids with padding added up to a fixed length", "The tagged text unchanged, with the PubMed id taken off the front", "The PubMed id, clean text and each tagged phrase with its category"]' data-e="The function separates the id, collects every category and phrase pair, and strips the tags to leave readable text."></div>
+ <p>The three splits are combined into one table and repeated PubMed ids are removed (the public copy repeats one), so one abstract can never sit in both training and validation later. Because the official test set is merged into the pool, scores cannot be compared with published benchmarks.</p>
+ <p>SpecificDisease is the largest category and the one Dr. Sen cares about most; the other three are not labelled, so the model learns to treat them as ordinary words. Each abstract carries its list of unique SpecificDisease phrases, in order of appearance.</p>
+ <div class="card" id="ds"><div class="ctitle">Disease phrases in the corpus · 1,238 distinct phrases · 53 abstracts have none</div><div class="bars" id="ds-b"></div><p style="margin:8px 0 0">Most common phrases (number of abstracts). The list mixes full names and abbreviations (“myotonic dystrophy” and “dm”), and many phrases are rare. Abstracts with no specific disease are useful: the model also needs examples where the right answer is “nothing here”.</p></div>
+ <p>BERT counts tokens, and medical words often split into several, so whole abstracts can exceed practical input lengths. The model is fed one sentence at a time. If every abstract were simply cut at 128 tokens, the disease mentions after the cut would be lost.</p>
+ <details class="code"><summary>Show the parsing code</summary><pre><code>TAG = re.compile(r&#x27;&lt;category=&quot;(\w+)&quot;&gt;(.*?)&lt;/category&gt;&#x27;)
+
+def parse_line(line):
+    pmid, body = re.match(r&quot;\s*(\d+)\s+(.*)&quot;, line).groups()
+    entities = [(category, phrase.strip()) for category, phrase in TAG.findall(body)]
+    text = &quot; &quot;.join(TAG.sub(r&quot;\2&quot;, body).split())          # remove tags, tidy spaces
+    return {&quot;pmid&quot;: pmid, &quot;text&quot;: text, &quot;entities&quot;: entities}
+
+def specific_diseases(entities):
+    &quot;&quot;&quot;Unique SpecificDisease phrases of one abstract, in order of appearance.&quot;&quot;&quot;
+    phrases = [phrase for category, phrase in entities if category == &quot;SpecificDisease&quot;]
+    return list(dict.fromkeys(phrases))</code></pre></details>
+</section>
+<section class="sec" id="s8"><span class="num">Section 8</span><h2>Token classification data preparation</h2>
+ <h3>The label scheme: O, B and P</h3>
+ <div class="tw"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>O</strong></td><td>Outside: not part of a disease name</td></tr><tr><td><strong>B</strong></td><td>Part of a disease name (every token of the mention)</td></tr><tr><td><strong>P</strong></td><td>Padding: an empty slot added to reach the fixed length</td></tr></tbody></table></div>
+ <p>Many NER projects use BIO instead, where B marks only the first token, I the following ones, and padding is not a class. This simpler scheme has one limitation: two diseases written side by side with nothing between them merge into one.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🖊️</span><div><strong>Analogy.</strong> One highlighter colour for disease words, no colour for the rest, and blank paper at the end of the line.</div></div>
+ <p>Every step must keep words and labels lined up. Each abstract is split into sentences with NLTK, which handles many abbreviations better than splitting on every full stop; each sentence keeps its PubMed id and the disease phrases of its abstract. The corpus becomes <strong>8,403</strong> sentences.</p>
+ <h3>Matching disease phrases to tokens</h3>
+ <p>The model sees WordPiece tokens, so both the sentence and each phrase are tokenized and the phrase&#39;s token sequence is searched inside the sentence&#39;s. A match must respect word boundaries: it may not start on a ## piece, and the token right after it may not be a ## piece.</p>
+ <div class="card" id="ph"><div class="ctitle">Try the search · edit the tokens or the phrase</div><div class="rng"><label for="ph-s">Sentence tokens</label><input id="ph-s" type="text" value="lung cancer and cancer ##ous cells" style="flex:1;min-width:240px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div><div class="rng" style="margin-top:6px"><label for="ph-p">Phrase tokens</label><input id="ph-p" type="text" value="cancer" style="flex:1;min-width:240px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div><div id="ph-o" aria-live="polite" style="margin-top:10px"></div></div>
+ <p>In the notebook example the “cancer” inside “cancerous” is correctly ignored: the result is <span class="mono">[1]</span>.</p>
+ <details class="code"><summary>Show the phrase search and labelling code</summary><pre><code>def find_phrase_positions(sentence_tokens, phrase_tokens):
+    n = len(phrase_tokens)
+    if n == 0:
+        return []
+    starts = []
+    for i in range(len(sentence_tokens) - n + 1):
+        if sentence_tokens[i:i + n] != phrase_tokens:
+            continue
+        starts_inside_word = sentence_tokens[i].startswith(&quot;##&quot;)
+        ends_inside_word = (i + n &lt; len(sentence_tokens)
+                            and sentence_tokens[i + n].startswith(&quot;##&quot;))
+        if not (starts_inside_word or ends_inside_word):
+            starts.append(i)
+    return starts
+
+def label_sentence(sentence, phrases):
+    tokens = tokenizer.tokenize(sentence)
+    labels = [&quot;O&quot;] * len(tokens)
+    for phrase in phrases:
+        phrase_tokens = tokenizer.tokenize(phrase)
+        for start in find_phrase_positions(tokens, phrase_tokens):
+            labels[start:start + len(phrase_tokens)] = [&quot;B&quot;] * len(phrase_tokens)
+    return tokens, labels</code></pre></details>
+ <div class="card" id="lt"><div class="ctitle">“Hereditary hemochromatosis is common, and early diagnosis helps.” · token labels</div><div id="lt-o" style="line-height:2.4"></div><p style="margin:8px 0 0">Every piece of the disease name received B, including the ## pieces, and everything else received O. Check this alignment by eye before building the full dataset: a labelling bug here cannot be repaired by training.</p></div>
+ <div class="card" id="lb"><div class="ctitle">Label balance across all sentences · O vs B</div><div class="bars" id="lb-b"></div><p style="margin:8px 0 0">Disease tokens are <strong>9.3%</strong> of all tokens, in <strong>3,286</strong> sentences. A model that answers O everywhere would look accurate while extracting nothing, so accuracy alone is not enough.</p></div>
+ <p>An audit checks that labelling did not silently drop mentions: <strong>2,478 of 2,482</strong> phrases (99.8%) were matched in their abstract. Phrase matching has a second weakness: it labels every occurrence of a phrase, even where experts tagged that occurrence as a different category.</p>
+ <div class="quiz" data-q="Quiz 4. Why is a phrase match rejected when the very next token starts with ##?" data-a="1" data-opts='["The token marks padding, so the sentence has already come to an end", "The match ends partway through a longer word, so it is not that phrase", "The token is unknown to BERT, so the whole sentence must be removed", "The match belongs to the next sentence, so it would be counted twice"]' data-e="A ## token continues the previous word, so matching up to it would label only part of a different word."></div><div class="card"><div class="ctitle">AI task 2 · Align labels by character position</div><p><strong>The problem.</strong> Phrase matching ignores where the experts actually tagged. Character positions can label exactly those places.</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“Given a line of text with &lt;category=“...”&gt;...&lt;/category&gt; tags, write a Python function that removes the tags, records the character span of each SpecificDisease mention, and uses a Hugging Face fast tokenizer with <span class='mono'>return_offsets_mapping=True</span> to label tokens B or O.”</td></tr><tr><th>Verify, do not trust</th><td>Test on three raw lines from <span class='mono'>corpus_lines</span>. For each, print the tokens labelled B and confirm that they match the tagged text exactly and that a Modifier occurrence of the same word stays O.</td></tr><tr><th>Integrate</th><td>Compare its labels with <span class='mono'>label_sentence</span> for those abstracts and count the tokens on which the two methods disagree.</td></tr><tr><th>Reflection</th><td>Which method would you trust for training, and what does each get wrong?</td></tr></tbody></table></div></div>
+ <h3>Choosing the sequence length and building the arrays</h3>
+ <p>A limit of <strong>128</strong> tokens (including [CLS] and [SEP]) covers nearly all sentences while keeping batches small; the few longer sentences are cut.</p>
+ <div class="tw"><table><thead><tr><th>Array</th><th>Content</th></tr></thead><tbody><tr><td class="mono">input_ids</td><td>Vocabulary number of each token</td></tr><tr><td class="mono">token_type_ids</td><td>Segment number; all 0 because we use one sentence</td></tr><tr><td class="mono">attention_mask</td><td>1 for real tokens, 0 for padding</td></tr><tr><td class="mono">labels</td><td>0 for O, 1 for B, 2 for P</td></tr></tbody></table></div>
+ <p>[CLS] and [SEP] are labelled O.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📋</span><div><strong>Analogy.</strong> A form with a fixed number of boxes. Unused boxes are filled with a filler mark, and a second row records which boxes hold real writing.</div></div>
+ <div class="card" id="en"><div class="ctitle">A real encoded sentence (18 real tokens) · first 10 and last 4 slots · pick an array</div><div class="tabs" role="group" aria-label="Array" id="en-t"></div><div id="en-o" aria-live="polite"></div></div>
+ <p>The hand-built ids equal the tokenizer&#39;s own output (checked in the notebook). All sentences become four matrices of shape (8403, 128).</p>
+ <details class="code"><summary>Show the encode function</summary><pre><code>LABELS = [&quot;O&quot;, &quot;B&quot;, &quot;P&quot;]
+LABEL2ID = {label: i for i, label in enumerate(LABELS)}
+
+def encode(tokens, labels):
+    tokens, labels = tokens[:MAX_LEN - 2], labels[:MAX_LEN - 2]
+    full_tokens = [&quot;[CLS]&quot;] + tokens + [&quot;[SEP]&quot;]
+    full_labels = [&quot;O&quot;] + labels + [&quot;O&quot;]
+    padding = MAX_LEN - len(full_tokens)
+    return {
+        &quot;input_ids&quot;: tokenizer.convert_tokens_to_ids(full_tokens) + [tokenizer.pad_token_id] * padding,
+        &quot;token_type_ids&quot;: [0] * MAX_LEN,
+        &quot;attention_mask&quot;: [1] * len(full_tokens) + [0] * padding,
+        &quot;labels&quot;: [LABEL2ID[l] for l in full_labels] + [LABEL2ID[&quot;P&quot;]] * padding,
+    }</code></pre></details>
+ <h3>Train and validation split</h3>
+ <p>The split is by abstract, not by sentence. Sentences from one abstract repeat the same disease names, so spreading them across both sets would make validation look better than reality.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧪</span><div><strong>Analogy.</strong> An exam must not reuse paragraphs from the very pages the student practised on.</div></div>
+ <div class="card" id="sp"><div class="ctitle">Split by abstract (10% of abstracts held out)</div><div class="bars" id="sp-b"></div><p style="margin:8px 0 0">Abstracts appearing in both sets: <strong>0</strong>. This last number must be 0.</p></div>
+</section>
+<section class="sec" id="s9"><span class="num">Section 9</span><h2>Training the model</h2>
+ <p>The model is <span class="mono">bert-base-uncased</span> with <span class="mono">TFBertForTokenClassification</span>: the pretrained encoder plus one new dense layer that gives every token three scores (O, B, P). The encoder weights come from pretraining while the classification layer is new and random, so the warning about newly initialised weights is expected.</p>
+ <div class="card" id="pp"><div class="ctitle">The pipeline · click a stage</div><svg id="pp-svg" viewBox="0 0 720 120" style="width:100%;height:auto" role="group" aria-label="Token classification pipeline"></svg><div id="pp-o" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <h3>Categorical cross-entropy, one-hot labels and masking</h3>
+ <p>Categorical cross-entropy compares three predicted probabilities with a one-hot target such as [0, 1, 0] for B. Most slots in a batch are padding; if they counted, the model would earn credit for the trivial job of predicting P. The attention mask is passed as a <strong>sample weight</strong>, so only real tokens count. P is simply a filler value: it is never scored, and at inference predictions are read only for real tokens. Keras averages the loss over all 128 slots (padding adds zero), so the printed loss looks small: use it to compare epochs, not other projects.</p>
+ <p>Settings: batch size 16 (475 training batches, 51 validation batches), 3 epochs, Adam with learning rate 3e-5 (a small rate adjusts pretrained knowledge gently), <span class="mono">from_logits=True</span>, XLA off. A TensorBoard callback records the curves and a ModelCheckpoint saves the weights whenever validation loss improves.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">💾</span><div><strong>Analogy.</strong> A flight recorder plus a save point in a game: one tells us what happened, the other lets us return to the best moment.</div></div>
+ <div class="card" id="tr"><div class="ctitle">Learning curves (notebook output) · pick a metric</div><div class="tabs" role="group" aria-label="Metric" id="tr-t"></div><svg id="tr-svg" viewBox="0 0 700 250" style="width:100%;height:auto" role="img" aria-label="Training and validation curves over three epochs"></svg><div class="tw"><table><thead><tr><th>Epoch</th><th>loss</th><th>val loss</th><th>accuracy</th><th>val accuracy</th><th>checkpoint</th></tr></thead><tbody><tr><td>1</td><td>0.0212</td><td>0.0167</td><td>0.9671</td><td>0.9751</td><td>saved</td></tr><tr><td>2</td><td>0.0094</td><td>0.0163</td><td>0.9844</td><td>0.9752</td><td>saved</td></tr><tr><td>3</td><td>0.0053</td><td>0.0231</td><td>0.9921</td><td>0.9737</td><td>not improved</td></tr></tbody></table></div><p id="tr-o" style="margin:8px 0 0"></p></div>
+ <p>Training loss keeps falling while validation loss rises in epoch 3: the sign of overfitting. The checkpoint protects us by keeping epoch 2, the lowest validation loss; the notebook restores those weights and saves the model with its tokenizer.</p>
+ <div class="card" id="bl"><div class="ctitle">Accuracy vs the “always answer O” baseline (validation)</div><div class="bars" id="bl-b"></div><p style="margin:8px 0 0">A model that never finds a disease already scores 0.909, because most tokens are O. Judge the model by how far it beats that baseline and, better, by precision and recall on disease mentions.</p></div>
+ <details class="code"><summary>Show the training setup</summary><pre><code>BATCH_SIZE, EPOCHS, LEARNING_RATE = 16, 3, 3e-5
+model = TFBertForTokenClassification.from_pretrained(BERT_NAME, num_labels=len(LABELS), use_safetensors=False)
+
+def make_dataset(index, shuffle=False):
+    inputs = {key: data[key][index] for key in [&quot;input_ids&quot;, &quot;token_type_ids&quot;, &quot;attention_mask&quot;]}
+    targets = tf.one_hot(data[&quot;labels&quot;][index], depth=len(LABELS))
+    weights = data[&quot;attention_mask&quot;][index].astype(&quot;float32&quot;)      # padding gets weight 0
+    dataset = tf.data.Dataset.from_tensor_slices((inputs, targets, weights))
+    if shuffle:
+        dataset = dataset.shuffle(len(index), seed=42)
+    return dataset.batch(BATCH_SIZE)
+
+model.compile(
+    optimizer=tf_keras.optimizers.Adam(learning_rate=LEARNING_RATE, jit_compile=False),
+    loss=tf_keras.losses.CategoricalCrossentropy(from_logits=True),
+    weighted_metrics=[tf_keras.metrics.CategoricalAccuracy(name=&quot;accuracy&quot;)],
+    jit_compile=False)</code></pre></details>
+</section>
+<section class="sec" id="s10"><span class="num">Section 10</span><h2>Inference and disease extraction</h2>
+ <p>For each token the model returns three scores; <span class="mono">argmax</span> picks the largest, giving the predicted label. Padding positions also receive an id, which is ignored.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🗳️</span><div><strong>Analogy.</strong> Each token holds a small vote between three candidates, and the highest count wins.</div></div>
+ <div class="card" id="pr"><div class="ctitle">True vs predicted labels on a validation sentence (notebook output)</div><div id="pr-o" style="line-height:2.4"></div><p style="margin:8px 0 0">“germline e-cadherin gene (cdh1) mutations predispose to familial gastric cancer and colorectal cancer .” Hover or read the chips: each shows token, true label, predicted label. Look for a disease name that is only partly marked: that is the problem the reconstruction step must handle.</p></div>
+ <div class="quiz" data-q="Quiz 5. Why can token accuracy look high even when the model extracts no diseases?" data-a="2" data-opts='["Accuracy is computed only on the tokens that were labelled as disease", "Accuracy rises automatically each time the model saves a checkpoint", "Most tokens are labelled O, so always answering O is often correct", "Padding tokens are labelled B, so ignoring them counts as a success"]' data-e="Disease tokens are a small share of the text, so a model that always predicts O is right most of the time."></div>
+ <h3>Rebuilding disease phrases from subwords</h3>
+ <ol><li>Glue every ## piece onto the word before it.</li><li>If any piece of a word is B, treat the whole word as part of the disease.</li><li>Join neighbouring disease words into one phrase and tidy the punctuation.</li></ol>
+ <div class="card" id="rc"><div class="ctitle">Reconstruct phrases · click a token to flip its label between B and O</div><div id="rc-t" style="line-height:2.4"></div><p style="margin:8px 0 0"><button type="button" class="tab" id="rc-reset" aria-selected="false">Reset to notebook example</button></p><p id="rc-o" aria-live="polite" style="margin:8px 0 0;font-size:18px"></p></div>
+ <p>In the notebook example one piece of the long word (“##ole”) is deliberately labelled O, yet the whole word survives because of rule 2, and the hyphen is joined back without spaces: <span class="mono">['x-linked adrenoleukodystrophy']</span>. The uncased model returns lowercase names; showing the author&#39;s exact spelling needs character positions, as in AI Task 2.</p>
+ <details class="code"><summary>Show the reconstruction code</summary><pre><code>def group_words(tokens, labels):
+    &quot;&quot;&quot;Merge ## pieces into words; a word is a disease word if any piece is B.&quot;&quot;&quot;
+    words = []
+    for token, label in zip(tokens, labels):
+        is_disease = label == &quot;B&quot; and token not in tokenizer.all_special_tokens
+        if token.startswith(&quot;##&quot;) and words:
+            words[-1][0] += token[2:]
+            words[-1][1] = words[-1][1] or is_disease
+        else:
+            words.append([token, is_disease])
+    return words
+
+def tidy(words):
+    text = &quot; &quot;.join(words)
+    text = re.sub(r&quot;\s*([-/&#x27;])\s*&quot;, r&quot;\1&quot;, text)          # x - linked  -&gt;  x-linked
+    text = re.sub(r&quot;\(\s+&quot;, &quot;(&quot;, text)
+    return re.sub(r&quot;\s+([),])&quot;, r&quot;\1&quot;, text)
+
+def reconstruct(tokens, labels):
+    phrases, current = [], []
+    for word, is_disease in group_words(tokens, labels) + [[&quot;&quot;, False]]:
+        if is_disease:
+            current.append(word)
+        elif current:
+            phrases.append(tidy(current))
+            current = []
+    return phrases
+
+def extract_diseases(text):
+    &quot;&quot;&quot;Disease phrases found in any piece of raw text.&quot;&quot;&quot;
+    found = []
+    for sentence in nltk.sent_tokenize(text):
+        tokens = tokenizer.tokenize(sentence)
+        item = encode(tokens, [&quot;O&quot;] * len(tokens))          # labels are placeholders
+        inputs = {k: np.array([item[k]], dtype=np.int32) for k in [&quot;input_ids&quot;, &quot;token_type_ids&quot;, &quot;attention_mask&quot;]}
+        label_ids = model(inputs).logits.numpy().argmax(axis=-1)[0]
+        n = sum(item[&quot;attention_mask&quot;])
+        full_tokens = tokenizer.convert_ids_to_tokens(item[&quot;input_ids&quot;][:n])
+        found += reconstruct(full_tokens, [LABELS[i] for i in label_ids[:n]])
+    return found</code></pre></details>
+ <p><span class="mono">extract_diseases</span> wraps the whole chain (split, tokenize, predict, argmax, rebuild) for raw text, encoding each sentence exactly as in training.</p>
+ <div class="card" id="ex"><div class="ctitle">Expected vs extracted on validation sentences · pick one</div><div class="tabs" role="group" aria-label="Sentence" id="ex-t"></div><div id="ex-o" aria-live="polite"></div></div>
+ <p>Four of five are exact. In the fourth, the model found “gastric cancer” where “familial gastric cancer” was expected: a boundary error. Compare expected and extracted names and note partial or missing mentions.</p>
+ <h3>Measuring extraction quality</h3>
+ <ul><li><strong>Precision:</strong> of the names we extracted, how many are correct?</li><li><strong>Recall:</strong> of the correct names, how many did we find?</li><li><strong>F1:</strong> their harmonic mean.</li></ul>
+ <p>A match counts only when the whole rebuilt phrase is identical.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🎣</span><div><strong>Analogy.</strong> Fishing with a net. Precision asks how much of the catch is fish; recall asks how many of the fish were caught.</div></div>
+ <div class="card" id="mt"><div class="ctitle">Precision, recall and F1 · notebook result and a calculator</div><div class="bars" id="mt-b"></div><div class="grid g2" style="margin-top:12px"><div class="rng"><label for="mt-c">Correct phrases <strong id="mt-cv"></strong></label><input id="mt-c" type="range" min="0" max="100" step="1" value="75"></div><div class="rng"><label for="mt-p">Extracted <strong id="mt-pv"></strong></label><input id="mt-p" type="range" min="1" max="100" step="1" value="100"></div><div class="rng"><label for="mt-g">Truly present <strong id="mt-gv"></strong></label><input id="mt-g" type="range" min="1" max="100" step="1" value="100"></div></div><p id="mt-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>The bars show the notebook&#39;s exact-phrase scores on validation sentences: precision 0.790, recall 0.761, F1 0.775, against labels made by phrase matching and restricted to SpecificDisease. They are stricter and more informative than token accuracy, and they are not official benchmark results. The sliders are a calculator with numbers of your own, not data from the notebook.</p>
+ <div class="card" id="nw"><div class="ctitle">A new abstract never seen in training</div><p class="mono" style="margin:0 0 6px">We studied families affected by Huntington disease. Several relatives also reported type 2 diabetes. The patients had no history of breast cancer.</p><p style="margin:0"><strong>Extracted:</strong> <span class="mono">huntington disease</span>, <span class="mono">type 2 diabetes</span>, <span class="mono">breast cancer</span></p></div>
+ <div class="callout tan"><strong class="k">Mentions, not diagnoses</strong><p>“No history of breast cancer” is still extracted: the task finds mentions, not whether a patient has the disease. Dr. Sen needs to know that.</p></div>
+ <div class="card"><div class="ctitle">AI task 3 · Where does the model fail?</div><p><strong>The problem.</strong> One F1 number does not tell Dr. Sen what to double-check.</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“Write a function that compares two lists of extracted disease phrases for a sentence and sorts each error into: missed completely, extra mention, or boundary error (the phrases share at least one word but are not identical).”</td></tr><tr><th>Verify, do not trust</th><td>Write four hand-made cases, one for each error type and one perfect match, and confirm every result before using the function.</td></tr><tr><th>Integrate</th><td>Run it over the validation sentences using <span class='mono'>reconstruct</span> for expected names and <span class='mono'>extract_diseases</span> for predictions. Report the count of each type and read five examples of the most common one.</td></tr><tr><th>Reflection</th><td>Which error type would cost the curation team the most, and what would you change in the data to reduce it?</td></tr></tbody></table></div></div>
+</section>
+<section class="sec" id="s11"><span class="num">Section 11</span><h2>The Transformer model landscape</h2>
+ <p>Choose the family by asking whether you need to label text, write text or turn one text into another.</p>
+ <div class="card" id="fm"><div class="ctitle">Three families · pick one</div><div class="tabs" role="group" aria-label="Family" id="fm-t"></div><div id="fm-o" aria-live="polite"></div></div>
+ <div class="callout tan"><strong class="k">Note on common groupings</strong><p>Some course lists place XLM and XLM-RoBERTa under encoder-decoder and Reformer under encoder-only. XLM-RoBERTa behaves as an encoder by default, and Hugging Face&#39;s model summary lists XLM with the encoders and Reformer with the autoregressive models. Several architectures can be configured in more than one way, so check the model&#39;s documentation before choosing.</p></div>
+ <div class="card" id="cf"><div class="ctitle">Default configuration flag <span class="mono">is_encoder_decoder</span></div><div class="bars" id="cf-b"></div><p style="margin:8px 0 0">Only T5 and BART in this list are encoder-decoder. The flag does not separate encoders from decoders; for that, look at the attention mask and the documented use.</p></div>
+</section>
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li>Disease extraction is NER: one label per token, not one label per document.</li>
+   <li>BERT is an encoder-only Transformer that reads both directions and produces context-dependent vectors.</li>
+   <li>Pretraining combines masked language modelling and next sentence prediction, with labels taken from the text itself.</li>
+   <li>WordPiece splits rare words into ## pieces, so labels must be aligned to pieces and rebuilt afterwards.</li>
+   <li>Fine-tuning needs only a small labelled set: prepare ids, segment ids, masks and labels, then train gently.</li>
+   <li>Judge extraction with precision, recall and F1 on whole phrases.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Splitting train and validation by sentence instead of by abstract.</li>
+   <li>Letting padding count in the loss or the metrics.</li>
+   <li>Celebrating accuracy when most tokens are O.</li>
+   <li>Using a different tokenizer from the model&#39;s own.</li>
+   <li>Leaving ## pieces unmerged in the final output.</li>
+   <li>Comparing scores with published benchmarks after changing the data splits or categories.</li>
+   <li>Reading an extracted mention as a diagnosis.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · Cedar Index</span>
+  <p>Dr. Sen now has a tool that reads an abstract sentence by sentence and lists the disease names it finds. Her team still reviews the output, with extra care for abbreviations, partial names and mentions that are negated or only describe something else. The corrections they make can become the next round of training data.</p>
+  <p style="margin:0">We started with a model that had read billions of words and knew nothing about our task. A few hundred carefully labelled abstracts pointed it at the job.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 12 (Post-Read)</footer><script>const D={}
+;
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+function flow(root,S,render){const fl=$(".flow",root);S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+(s[1]?"<small>"+s[1]+"</small>":"");b.onclick=()=>go(i);fl.appendChild(b);});function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));render(i);}go(0);}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+const TC=["#B84A12","#7A3210","#D9962F","#9A7B4F","#4E5B3A"];
+function hbars(el,rows,hl,fmt,w){const mx=Math.max(...rows.map(r=>r[1]),1e-9);$(el).innerHTML=rows.map(r=>"<div class='bar' style='grid-template-columns:"+(w||130)+"px 1fr 76px'><span class='l'>"+esc(r[0])+"</span><i style='width:"+Math.max(1,r[1]/mx*100)+"%;background:"+(hl&&hl(r)?"var(--rust)":"var(--orange-2)")+"'></i><span>"+(fmt?fmt(r[1]):r[1])+"</span></div>").join("");}
+const heat=v=>"rgba(224,123,57,"+Math.max(0,Math.min(.92,v)).toFixed(2)+")";
+const AH="<defs><marker id='ah' markerWidth='8' markerHeight='8' refX='6' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#7A3210'/></marker></defs>";
+const bx=(x,y,w,h,t,on,fs,sub)=>"<rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8' fill='"+(on?"#E07B39":"#FBF6EA")+"' stroke='#B84A12' stroke-width='2'/><text x='"+(x+w/2)+"' y='"+(y+h/2+(sub?-2:5))+"' text-anchor='middle' font-size='"+(fs||13)+"' fill='"+(on?"#fff":"#38251A")+"'>"+t+"</text>"+(sub?"<text x='"+(x+w/2)+"' y='"+(y+h/2+14)+"' text-anchor='middle' font-size='11' fill='"+(on?"#fff":"#6A5442")+"'>"+sub+"</text>":"");
+const ln=(x1,y1,x2,y2,c,d)=>"<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(c||"#7A3210")+"' stroke-width='2'"+(d?" stroke-dasharray='5 4'":"")+" marker-end='url(#ah)'/>";
+const sci=v=>v>=0.01&&v<1000?v.toFixed(2):v.toExponential(1);
+function pick(svg,sel,cb){$$(".pnode",svg).forEach(g=>{const f=()=>cb(+g.dataset.i);g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});}
+function mkTabs(el,items,cb,first){el.innerHTML="";items.forEach((t,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=t;b.setAttribute("aria-selected",i===(first||0));el.appendChild(b);b.onclick=()=>{$$(".tab",el).forEach(x=>x.setAttribute("aria-selected",x===b));cb(i);};});cb(first||0);}
+function nodes(svg,defs,sel,info,out){const draw=()=>{svg.innerHTML=AH+defs(sel);pick(svg,null,i=>{sel=i;draw();out.innerHTML="<p style='margin:0'>"+info[i]+"</p>";});};draw();out.innerHTML="<p style='margin:0'>"+info[sel]+"</p>";}
+const node=(i,sel,x,y,w,h,t,sub,fs)=>"<g class='pnode"+(sel===i?" sel":"")+"' data-i='"+i+"' tabindex='0' role='button' aria-label='"+t+"'><rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8'/><text x='"+(x+w/2)+"' y='"+(y+h/2+(sub?-2:5))+"' text-anchor='middle' font-size='"+(fs||13)+"' font-weight='700' fill='"+(sel===i?"#fff":"#38251A")+"'>"+t+"</text>"+(sub?"<text x='"+(x+w/2)+"' y='"+(y+h/2+14)+"' text-anchor='middle' font-size='11' fill='"+(sel===i?"#fff":"#6A5442")+"'>"+sub+"</text>":"")+"</g>";
+const P=v=>(v*100).toFixed(1)+"%";
+const mono=s=>"<span class='mono'>"+esc(s)+"</span>";
+const pairT=(rows,h)=>"<div class='tw' style='margin:0'><table><thead><tr><th>"+h[0]+"</th><th>"+h[1]+"</th></tr></thead><tbody>"+rows.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("")+"</tbody></table></div>";
+
+
+const AW=["the","editor","approved","the","story"],DI=["<start>","enregistrer","le","fichier"];
+const sinus=(n,d)=>{const p=[];for(let i=0;i<n;i++){const r=[];for(let j=0;j<d;j+=2){const a=i/Math.pow(10000,j/d);r.push(Math.sin(a),Math.cos(a));}p.push(r);}return p;};
+const tone=v=>{const t=Math.max(-1,Math.min(1,v));return t>=0?"rgba(184,74,18,"+(t*.9).toFixed(2)+")":"rgba(74,111,165,"+(-t*.9).toFixed(2)+")";};
+function mat(el,M,rl,cl,mode,fmt){let h="<thead><tr><th></th>"+cl.map(c=>"<th>"+esc(c)+"</th>").join("")+"</tr></thead><tbody>";const mx=Math.max(...M.flat().map(Math.abs),1e-9);
+M.forEach((r,i)=>{h+="<tr><th scope='row'>"+esc(rl[i])+"</th>"+r.map(v=>{const bg=mode==="div"?tone(v/mx):heat(v),dk=mode==="div"?Math.abs(v/mx)>.6:v>.5;return "<td style='background:"+bg+";color:"+(dk?"#fff":"#38251A")+";text-align:center;font-size:12px'>"+(fmt?fmt(v):v.toFixed(2))+"</td>";}).join("")+"</tr>";});$(el).innerHTML=h+"</tbody>";}
+const info=(el,t,b)=>{el.innerHTML="<div class='callout tan' style='margin:8px 0 0'><strong class='k'>"+t+"</strong><p style='margin:4px 0 0'>"+b+"</p></div>";};
+const tbl=rows=>"<div class='tw' style='margin:0'><table>"+rows.map(r=>"<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>").join("")+"</table></div>";
+
+
+const chip=(t,k,sub)=>"<span class='ent "+(k||"")+"' style='"+(k?"":"padding:1px 6px;border-radius:6px;border:1.5px solid #D6C7A8;background:#FBF6EA;")+"margin:2px;display:inline-block'>"+esc(t)+(sub?"<small>"+esc(sub)+"</small>":"")+"</span>";
+const NEW=(t,l)=>chip(t,l==="B"?"e-DRUG":"",l);
+const bp=(h,l,i)=>{const v=30522,p=512,s=2;const emb=(v+p+s)*h+2*h,att=4*(h*h+h)+2*h,ff=h*i+i+i*h+h+2*h,po=h*h+h;return {emb:emb,att:l*att,ff:l*ff,pool:po,total:emb+l*(att+ff)+po};};
+
+/* S1 */
+(function(){const S="Patients with cystic fibrosis often develop lung infections .".split(" "),L=["O","O","B","B","O","O","B","B","O"];
+mkTabs($("#ne-t"),["Classification","NER"],i=>{$("#ne-o").innerHTML=i?S.map((w,k)=>"<span style='display:inline-block;text-align:center;margin:2px 3px'>"+chip(w,L[k]==="B"?"e-DRUG":"")+"<br><strong>"+L[k]+"</strong></span>").join("")+"<p style='margin:8px 0 0'>One answer per token: B marks a disease word, O everything else.</p>":"<p style='margin:0 0 6px'>"+esc(S.join(" "))+"</p><p style='margin:0'><strong>Label: genetics</strong>: one answer for everything; it cannot say where a disease appears.</p>";},1);
+const R=[["Parallelization","One token at a time","All tokens processed together"],["Attention","Optional add-on","The core mechanism in every layer"],["Long-term dependencies","Information fades across many steps","Any two tokens connect directly"],["Context direction","Left to right; a Bi-LSTM joins two separate passes","Both sides at once in every layer"],["Input limit","No fixed limit, but memory fades","At most 512 tokens"]];
+mkTabs($("#rv-t"),R.map(r=>r[0]),i=>{$("#rv-o").innerHTML=tbl([["RNN / LSTM (Classes 6 and 7)",R[i][1]],["BERT",R[i][2]]]);});
+const C=[["lab vs lab",.789,"two laboratory uses"],["lab vs work",.421,"laboratory vs workplace"]];
+mkTabs($("#cv-t"),["The three sentences"],i=>{$("#cv-o").innerHTML="Sentences: “the blood culture grew bacteria after two days.”, “a throat culture confirmed the bacterial infection.” and “our team culture rewards honest feedback.”";hbars("#cv-b",[["laboratory vs laboratory",.789],["laboratory vs workplace",.421]],r=>r[1]<.5,v=>v.toFixed(3),190);});})();
+
+/* S3 */
+(function(){const ml=()=>{const n=+$("#ml-r").value;$("#ml-v").textContent=n;const k=Math.max(1,Math.round(n*.15));hbars("#ml-b",[["chosen (15%)",k],["not chosen",n-k]],r=>r[0].startsWith("chosen"),v=>v,130);$("#ml-o").innerHTML="Chosen positions: <strong>"+k+"</strong> of "+n+" (at least 1). Special tokens are never chosen.";};$("#ml-r").addEventListener("input",ml);ml();
+const B=[["80% · [MASK]","The main fill-in-the-blank task."],["10% · random token","The model must not trust every visible word."],["10% · original token","The model must build good vectors for unmasked words too."]];
+mkTabs($("#ml-t"),B.map(b=>b[0]),i=>{$("#ml-w").innerHTML="<div class='callout tan' style='margin:8px 0 0'><p style='margin:0'><strong>Why:</strong> "+B[i][1]+"</p></div>";});
+const P=[["enregistrer","x"]];
+const A="The patient complained of a persistent cough .".split(" "),Bb="A chest scan showed signs of infection in the left lung .".split(" ");
+$("#ns-o").innerHTML=["[CLS]"].concat("the patient complained of a persistent cough .".split(" "),["[SEP]"]).map(t=>chip(t,"e-DIS","0")).join("")+"<br>"+"a chest scan showed signs of infection in the left lung . [SEP]".split(" ").map(t=>chip(t,"e-SYM","1")).join("");
+const N=[["Real next sentence",1.0,"A chest scan showed signs of infection in the left lung."],["Random next sentence",.0001,"The museum opens a new gallery of modern sculpture."]];
+mkTabs($("#np-t"),N.map(n=>n[0]),i=>{hbars("#np-b",[["P(B follows A)",N[i][1]]],null,v=>v,150);$("#np-o").innerHTML="Second sentence: “"+N[i][2]+"” → <strong>"+N[i][1]+"</strong>";});
+hbars("#tp-b",[["diabetes",.181],["asthma",.155],["cancer",.084],["depression",.052],["pain",.049]],r=>r[0]==="diabetes",v=>v.toFixed(3),110);
+hbars("#ls-b",[["MLM loss",1.5936],["NSP loss",.0001],["total",1.5936]],r=>r[0]==="total",v=>v.toFixed(4),110);})();
+
+/* S4 */
+(function(){const T=["the","[MASK]","was","broken"];let m=0,row=1;const M=()=>T.map((_,i)=>T.map((_,j)=>m?(j<=i?1:0):1));
+function bd(){mat("#bd-m",M(),T,T,"heat",v=>v);const vis=T.filter((_,j)=>M()[row][j]);$("#bd-o").innerHTML="Query position: "+T.map((t,i)=>"<button type='button' class='tab' data-i='"+i+"' aria-selected='"+(i===row)+"' style='padding:2px 10px'>"+esc(t)+"</button>").join(" ")+"<br>"+(m?"GPT":"BERT")+" can use these tokens at “"+esc(T[row])+"”: <strong>"+vis.map(esc).join(", ")+"</strong>";$$("#bd-o button").forEach(b=>b.onclick=()=>{row=+b.dataset.i;bd();});}
+mkTabs($("#bd-t"),["BERT (everyone sees everyone)","GPT (self and the past)"],i=>{m=i;bd();});
+const E=[["was broken in two places.",[["leg",.25],["bone",.122],["heart",.063],["arm",.063]]],["was pumping blood too slowly.",[["baby",.115],["man",.091],["woman",.048],["patient",.039]]],["was inflamed after years of smoking.",[["wound",.133],["skin",.086],["body",.064],["cancer",.052]]]];
+mkTabs($("#ed-t"),E.map(e=>e[0]),i=>{hbars("#ed-b",E[i][1],null,v=>v.toFixed(3),90);$("#ed-o").innerHTML="Same start “the doctor said the [MASK] …”, different ending → the guesses shift to fit.";});
+const V=[["Architecture","Encoder only","Decoder only"],["Context","Both directions","Past tokens only"],["Pretraining goal","Fill masked tokens","Predict the next token"],["Natural strength","Understanding and labelling text","Generating text"]];
+mkTabs($("#vs-t"),V.map(v=>v[0]),i=>{$("#vs-o").innerHTML=tbl([["BERT",V[i][1]],["GPT-style",V[i][2]]]);});})();
+
+/* S5 */
+(function(){const TV=new Set(["fibro","##sis","##ma","neuro","##fibro","##mat","##osis","scl","##ero"]);
+function wp(word){const pieces=[],trace=[];let s=0;while(s<word.length){let e=word.length,pc="";while(e>s){pc=s===0?word.slice(s,e):"##"+word.slice(s,e);if(TV.has(pc))break;e--;}if(e===s){return {pieces:["[UNK]"],trace:trace,unk:true,at:word.slice(s)};}pieces.push(pc);trace.push([word.slice(s,e),pc]);s=e;}return {pieces:pieces,trace:trace};}
+function show(w){const r=wp(w);$("#wp-o").innerHTML=r.trace.map(t=>"<p style='margin:0 0 4px'>Longest known piece from “"+esc(t[0])+"…” → "+chip(t[1],"e-DIS")+"</p>").join("")+(r.unk?"<p style='margin:0 0 4px;color:#A02818'>No piece matches the start of “"+esc(r.at)+"” → gives up.</p>":"")+"<p style='margin:6px 0 0'><strong>Result:</strong> "+r.pieces.map(p=>chip(p,p==="[UNK]"?"e-SYM":"e-DRUG")).join("")+"</p>";}
+const X=["fibrosis","neurofibromatosis","sclerosis","zebra"];mkTabs($("#wp-t"),X,i=>{$("#wp-i").value=X[i];show(X[i]);},1);$("#wp-i").oninput=e=>show(e.target.value.toLowerCase());
+const R={"disease":["disease"],"cancer":["cancer"],"hemochromatosis":["hem","##och","##rom","##ato","##sis"],"pilomatricoma":["pi","##lom","##at","##ric","##oma"],"adrenoleukodystrophy":["ad","##ren","##ole","##uk","##od","##yst","##rop","##hy"],"BRCA1":["br","##ca","##1"],"a × 101 characters":["[UNK]"]};const K=Object.keys(R);
+mkTabs($("#wr-t"),K,i=>{$("#wr-o").innerHTML=R[K[i]].map(p=>chip(p,p.startsWith("##")?"e-DRUG":p==="[UNK]"?"e-SYM":"e-DIS")).join("")+"<p style='margin:6px 0 0'>"+R[K[i]].length+" token"+(R[K[i]].length>1?"s":"")+"</p>";},2);})();
+
+/* S6 */
+(function(){const Z=[["BERT Base",12,12,768,3072,"about 110 million"],["BERT Large",24,16,1024,4096,"about 340 million"]];
+mkTabs($("#pc-t"),Z.map(z=>z[0]),i=>{const z=Z[i],r=bp(z[3],z[1],z[4]);$("#pc-o").innerHTML=tbl([["Encoder blocks",z[1]],["Attention heads",z[2]],["Hidden size",z[3]],["Parameters (paper)",z[5]],["Parameters (formula)",r.total.toLocaleString()+(i===0?" (equals the loaded model)":"")]]);hbars("#pc-b",[["embeddings",r.emb],["attention",r.att],["feed-forward",r.ff],["pooler",r.pool]],null,v=>v.toLocaleString(),120);});
+const H=[["Sequence classification","The whole input (via [CLS])","TFBertForSequenceClassification","(1, 3)","One row of scores per input."],["Question answering","Start and end positions of the answer","TFBertForQuestionAnswering","start (1, 5) and end (1, 5)","A start and an end score per token."],["Token classification","Every token","TFBertForTokenClassification","(1, 5, 3)","Three scores for each of the five tokens: what disease extraction needs."],["Masked language modelling","Hidden tokens","TFBertForMaskedLM","—","Ranks the vocabulary at hidden positions."]];
+mkTabs($("#hd-t"),H.map(h=>h[0]),i=>{$("#hd-o").innerHTML=tbl([["What gets a label",H[i][1]],["TensorFlow class","<span class='mono'>"+H[i][2]+"</span>"],["Output shape",H[i][3]],["Meaning",H[i][4]]]);},2);})();
+
+/* S7 */
+(function(){const C=[["SpecificDisease","A named disease, such as “Fabry disease”","Labelled B"],["DiseaseClass","A family, such as “autosomal recessive disorder”","Not labelled (treated as O)"],["Modifier","A disease name describing something else, such as “colon cancer cells”","Not labelled (treated as O)"],["CompositeMention","Several diseases in one phrase, such as “breast and ovarian cancer”","Not labelled (treated as O)"]];
+mkTabs($("#cat-t"),C.map(c=>c[0]),i=>{$("#cat-o").innerHTML=tbl([["Example idea",C[i][1]],["In our model",C[i][2]]]);});
+const L="Identification of APC2, a homologue of the <category=\"Modifier\">adenomatous polyposis coli tumour</category> suppressor .";
+mkTabs($("#pl-t"),["Raw tagged line","Strip tags"],i=>{$("#pl-o").innerHTML=i?"<p class='mono' style='margin:0 0 6px'>"+esc("PMID 10021369")+"</p><p class='mono' style='margin:0 0 6px'>text: Identification of APC2, a homologue of the adenomatous polyposis coli tumour suppressor .</p><p class='mono' style='margin:0'>entities: [('Modifier', 'adenomatous polyposis coli tumour'), ('Modifier', 'adenomatous polyposis coli ( APC ) tumour'), ('Modifier', 'colon carcinoma'), …]</p>":"<p class='mono' style='margin:0'>10021369 &nbsp;"+esc(L)+"</p>";});
+hbars("#ds-b",[["myotonic dystrophy",44],["dm",37],["g6pd deficiency",33],["breast cancer",29],["ataxia-telangiectasia",27],["dmd",26],["phenylketonuria",23],["prader-willi syndrome",22],["pws",21],["aniridia",21]],null,v=>v,170);})();
+
+/* S8 */
+(function(){const run=()=>{const s=$("#ph-s").value.trim().split(/\s+/).filter(Boolean),p=$("#ph-p").value.trim().split(/\s+/).filter(Boolean),n=p.length,st=[],why=[];
+if(n===0){$("#ph-o").innerHTML="Empty phrase → no matches.";return;}
+for(let i=0;i<=s.length-n;i++){if(s.slice(i,i+n).join(" ")!==p.join(" "))continue;const a=s[i].startsWith("##"),b=i+n<s.length&&s[i+n].startsWith("##");if(a||b)why.push("position "+i+" rejected: "+(a?"starts inside a word":"ends before a ## piece"));else st.push(i);}
+$("#ph-o").innerHTML=s.map((t,i)=>chip(t,st.some(x=>i>=x&&i<x+n)?"e-DRUG":"")).join("")+"<p style='margin:8px 0 0'><strong>Start indices:</strong> <span class='mono'>["+st.join(", ")+"]</span>"+(why.length?"<br>"+why.join("<br>"):"")+"</p>";};
+$("#ph-s").oninput=run;$("#ph-p").oninput=run;run();
+const T=["hereditary","hem","##och","##rom","##ato","##sis","is","common",",","and","early","diagnosis","helps","."];$("#lt-o").innerHTML=T.map((t,i)=>chip(t,i<6?"e-DRUG":"",i<6?"B":"O")).join("");
+hbars("#lb-b",[["O",215932],["B",22046]],r=>r[0]==="B",v=>v.toLocaleString(),60);
+const E=[["input_ids","101, 9706, 2278, 1998, 9706, 2278, 2475, 2089, 3568, 2031 … 0, 0, 0, 0"],["token_type_ids","0, 0, 0, 0, 0, 0, 0, 0, 0, 0 … 0, 0, 0, 0"],["attention_mask","1, 1, 1, 1, 1, 1, 1, 1, 1, 1 … 0, 0, 0, 0"],["labels","0, 0, 0, 0, 0, 0, 0, 0, 0, 0 … 2, 2, 2, 2"]];
+const EX=["The ends show the padding pattern: pad id 0.","Segment 0 everywhere (one sentence).","Mask 0 on padding slots.","Label 2 (P) on padding slots."];
+mkTabs($("#en-t"),E.map(e=>e[0]),i=>{$("#en-o").innerHTML="<p class='mono' style='margin:8px 0'>"+E[i][1]+"</p><p style='margin:0'>"+EX[i]+"</p>";});
+hbars("#sp-b",[["training sentences",7589],["validation sentences",814]],r=>r[0].startsWith("val"),v=>v.toLocaleString(),170);})();
+
+/* S9 */
+(function(){const P=[["Token ids","input_ids, token_type_ids (all 0) and attention_mask, 128 slots per sentence."],["12 BERT layers","The pretrained encoder produces one contextual vector per token."],["Dense layer","One new layer gives three scores (O, B, P) per token."],["Cross-entropy","Categorical cross-entropy against one-hot labels, with the attention mask as sample weight so padding is ignored."]];
+nodes($("#pp-svg"),s=>P.map((p,i)=>node(i,s,10+i*178,35,160,50,p[0],"",13)).join("")+[0,1,2].map(i=>ln(170+i*178,60,186+i*178,60)).join(""),0,P.map((p,i)=>"<strong>"+p[0]+".</strong> "+p[1]),$("#pp-o"));
+const D={loss:[[.0212,.0094,.0053],[.0167,.0163,.0231]],accuracy:[[.9671,.9844,.9921],[.9751,.9752,.9737]]};
+mkTabs($("#tr-t"),["loss","accuracy"],i=>{const k=i?"accuracy":"loss",a=D[k][0],b=D[k][1],all=a.concat(b),lo=Math.min(...all),hi=Math.max(...all),W=700,H=250,Lm=60,Bm=40,X=j=>Lm+j*(W-Lm-40)/2,Y=v=>14+(hi-v)/(hi-lo)*(H-Bm-30);let s="";
+for(let g=0;g<=3;g++){const v=lo+(hi-lo)*g/3,y=Y(v);s+="<line x1='"+Lm+"' x2='"+(W-20)+"' y1='"+y+"' y2='"+y+"' stroke='#E3D6BC'/><text x='"+(Lm-6)+"' y='"+(y+4)+"' text-anchor='end' font-size='11' fill='#6A5442'>"+v.toFixed(k==="loss"?4:3)+"</text>";}
+const pl=(d,c,dash)=>"<polyline fill='none' stroke='"+c+"' stroke-width='2.5' "+(dash?"stroke-dasharray='6 4'":"")+" points='"+d.map((v,j)=>X(j)+","+Y(v)).join(" ")+"'/>"+d.map((v,j)=>"<circle cx='"+X(j)+"' cy='"+Y(v)+"' r='4' fill='"+c+"'><title>epoch "+(j+1)+": "+v+"</title></circle>").join("");
+s+=pl(a,"#B84A12",0)+pl(b,"#9A7B4F",1)+[0,1,2].map(j=>"<text x='"+X(j)+"' y='"+(H-14)+"' text-anchor='middle' font-size='12' fill='#38251A'>epoch "+(j+1)+"</text>").join("")+"<text x='"+(W-30)+"' y='14' text-anchor='end' font-size='12' fill='#B84A12'>training</text><text x='"+(W-30)+"' y='30' text-anchor='end' font-size='12' fill='#6A5442'>validation (dashed)</text>";
+$("#tr-svg").innerHTML=s;$("#tr-o").innerHTML=i?"Training accuracy keeps climbing to 0.9921; validation accuracy stays near 0.975 (best 0.9752).":"Validation loss: 0.0167 → 0.0163 → <strong>0.0231</strong> (epoch 3 did not improve, so the epoch 2 weights are kept).";});
+hbars("#bl-b",[["always answer O",.909],["best validation accuracy",.975]],r=>r[0].startsWith("best"),v=>v.toFixed(3),190);})();
+
+/* S10 */
+(function(){const T=[["[CLS]","O","O"],["ge","O","O"],["##rm","O","O"],["##line","O","O"],["e","O","O"],["-","O","O"],["cad","O","O"],["##her","O","O"],["##in","O","O"],["gene","O","O"],["(","O","O"],["cd","O","O"],["##h","O","O"],["##1","O","O"],[")","O","O"],["mutations","O","O"],["pre","O","O"],["##dis","O","O"],["##pose","O","O"],["to","O","O"],["fa","B","B"],["##mi","B","B"],["##lia","B","B"],["##l","B","B"],["gas","B","B"],["##tric","B","B"],["cancer","B","B"],["and","O","O"],["color","B","B"],["##ect","B","B"],["##al","B","B"],["cancer","B","B"],[".","O","O"],["[SEP]","O","O"]];
+$("#pr-o").innerHTML=T.map(t=>"<span style='display:inline-block;text-align:center;margin:2px'>"+chip(t[0],t[2]==="B"?"e-DRUG":"")+"<br><small>true "+t[1]+" · pred "+t[2]+"</small></span>").join("");
+const DT=["x","-","linked","ad","##ren","##ole","##uk","##ody","##stro","##phy","is","rare"],D0=["B","B","B","B","B","O","B","B","B","B","O","O"];let lab=D0.slice();const SP=["[CLS]","[SEP]"];
+function tidy(w){let t=w.join(" ");t=t.replace(/\s*([-/'])\s*/g,"$1");t=t.replace(/\(\s+/g,"(");return t.replace(/\s+([),])/g,"$1");}
+function rc(){const words=[];DT.forEach((t,i)=>{const d=lab[i]==="B"&&SP.indexOf(t)<0;if(t.startsWith("##")&&words.length){words[words.length-1][0]+=t.slice(2);words[words.length-1][1]=words[words.length-1][1]||d;}else words.push([t,d]);});
+const ph=[];let cur=[];words.concat([["",false]]).forEach(w=>{if(w[1])cur.push(w[0]);else if(cur.length){ph.push(tidy(cur));cur=[];}});
+$("#rc-t").innerHTML=DT.map((t,i)=>"<button type='button' class='ent "+(lab[i]==="B"?"e-DRUG":"")+"' data-i='"+i+"' style='cursor:pointer;margin:2px;font:inherit;"+(lab[i]==="B"?"":"background:#FBF6EA;border:1.5px solid #D6C7A8;")+"' aria-pressed='"+(lab[i]==="B")+"' aria-label='"+esc(t)+" label "+lab[i]+"'>"+esc(t)+"<small>"+lab[i]+"</small></button>").join("");
+$$("#rc-t button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;lab[i]=lab[i]==="B"?"O":"B";rc();});
+$("#rc-o").innerHTML="<strong>Phrases:</strong> "+(ph.length?ph.map(p=>"<span class='mono'>"+esc(p)+"</span>").join(", "):"none");}
+$("#rc-reset").onclick=()=>{lab=D0.slice();rc();};rc();
+const X=[["Germline E-cadherin gene (CDH1) mutations predispose to familial gastric cancer and colorectal cancer .",["familial gastric cancer","colorectal cancer"],["familial gastric cancer","colorectal cancer"]],["Inherited mutations in the E-cadherin gene ( CDH1 ) were described recently in three Maori kindreds with familial gastric cancer .",["familial gastric cancer"],["familial gastric cancer"]],["Familial gastric cancer is genetically heterogeneous and it is not clear what proportion of gastric cancer susceptibility in non-Maori populations is due to germline CDH1 mutations .",["familial gastric cancer","gastric cancer"],["familial gastric cancer","gastric cancer"]],["Therefore , we screened eight familial gastric cancer kindreds of British and Irish origin for germline CDH1 mutations , by SSCP analysis of all 16 exons and flanking sequences .",["familial gastric cancer"],["gastric cancer"]],["Each family contained ( i ) two cases of gastric cancer in first degree relatives with one affected before age 50 years ; or ( ii ) three or more cases of gastric cancer .",["gastric cancer","gastric cancer"],["gastric cancer","gastric cancer"]]];
+mkTabs($("#ex-t"),X.map((x,i)=>"Sentence "+(i+1)),i=>{const x=X[i],ok=JSON.stringify(x[1])===JSON.stringify(x[2]);$("#ex-o").innerHTML="<p style='margin:8px 0'>"+esc(x[0])+"</p>"+tbl([["Expected",x[1].map(esc).join(" · ")],["Extracted",x[2].map(esc).join(" · ")],["Result",ok?"<strong style='color:#4E5B3A'>exact match</strong>":"<strong style='color:#A02818'>boundary error</strong>"]]);});
+hbars("#mt-b",[["precision",.790],["recall",.761],["F1",.775]],null,v=>v.toFixed(3),110);
+const mt=()=>{let c=+$("#mt-c").value,p=+$("#mt-p").value,g=+$("#mt-g").value;c=Math.min(c,p,g);$("#mt-cv").textContent=c;$("#mt-pv").textContent=p;$("#mt-gv").textContent=g;const pr=c/p,rc=c/g,f=pr+rc?2*pr*rc/(pr+rc):0;$("#mt-o").innerHTML="Precision <strong>"+pr.toFixed(3)+"</strong> (correct ÷ extracted) · recall <strong>"+rc.toFixed(3)+"</strong> (correct ÷ truly present) · F1 <strong>"+f.toFixed(3)+"</strong>. Correct cannot exceed either count.";};["#mt-c","#mt-p","#mt-g"].forEach(s=>$(s).addEventListener("input",mt));mt();})();
+
+/* S11 */
+(function(){const F=[["Encoder-only","Whole input in both directions","Understand and label","A careful reader",[["BERT","MLM and NSP pretraining"],["RoBERTa","BERT with a stronger training recipe, without NSP"],["FlauBERT","French"],["CamemBERT","French, based on the RoBERTa recipe"],["Longformer","Efficient attention for long documents"],["XLM","Cross-lingual pretraining"],["XLM-RoBERTa","Multilingual, RoBERTa recipe"]]],["Decoder-only / autoregressive","Only earlier tokens","Generate text","A storyteller",[["GPT","Next-token prediction"],["Transformer-XL","Carries memory across segments for longer context"],["XLNet","Autoregressive over shuffled prediction orders, built on Transformer-XL ideas"],["Reformer","Memory-efficient attention for very long sequences"]]],["Encoder-decoder","Encodes input, then generates output","Transform text","A translator",[["Original Transformer","Translation (Class 11)"],["T5","Every task written as text in, text out"],["BART","Learns to repair corrupted text; used for summarization in Class 11"]]]];
+mkTabs($("#fm-t"),F.map(f=>f[0]),i=>{const f=F[i];$("#fm-o").innerHTML=tbl([["Reads",f[1]],["Typical job",f[2]],["Analogy",f[3]]])+"<div class='tw'><table><thead><tr><th>Model</th><th>Note</th></tr></thead><tbody>"+f[4].map(m=>"<tr><td><strong>"+m[0]+"</strong></td><td>"+m[1]+"</td></tr>").join("")+"</tbody></table></div>";});
+hbars("#cf-b",[["Bert",0],["Roberta",0],["Flaubert",0],["Camembert",0],["Longformer",0],["XLM",0],["XLMRoberta",0],["OpenAIGPT",0],["XLNet",0],["Reformer",0],["T5",1],["Bart",1]],r=>r[1]===1,v=>v?"True":"False",110);$$("#cf-b .bar i").forEach((b,k)=>{if(k<10)b.style.width="2px";});})();
+})();
+</script></body></html>

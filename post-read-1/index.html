@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLP: Taming Raw Text Post-Read</title>
+<style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wide">
+    <div class="eyebrow">Natural Language Processing · Class 1</div>
+    <h1>Taming Raw Text: Cleaning, Tokenization and Normalization with NLTK and spaCy</h1>
+    <p>Why preprocessing matters, and how to build a clean, reusable text-preprocessing pipeline with NLTK and spaCy — cleaning, tokenization, stop words, stemming and lemmatization.</p>
+    <div class="chips"><span>Cleaning</span><span>Normalization</span><span>Tokenization</span><span>Stop words</span><span>Lemmatization</span><span>NLTK + spaCy</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <ul>
+    <li><a href="#why">1 · Why preprocess</a></li>
+    <li><a href="#tools">2 · NLTK vs spaCy</a></li>
+    <li><a href="#setup">3 · Setup &amp; loading</a></li>
+    <li><a href="#clean">4 · Cleaning</a></li>
+    <li><a href="#token">5 · Tokenization</a></li>
+    <li><a href="#stop">6 · Stop words</a></li>
+    <li><a href="#stem">7 · Stems &amp; lemmas</a></li>
+    <li><a href="#pipeline">8 · Pipeline</a></li>
+    <li><a href="#recap">Recap</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+<div class="wrap">
+
+<section class="sec" id="intro">
+  <p class="lead">Everything built later in this series rests on this session. If the text going into a model is dirty, the model's output will be dirty too.</p>
+  <div class="story">
+    <span class="num">The story · Meet FreshCart</span>
+    <p>FreshCart is a fourteen-person grocery delivery start-up based in Bengaluru. Customers order vegetables, dairy and staples through an app, and riders deliver them to their doors. For a year it grew quickly. Then the app rating slipped from <strong>4.6 to 3.9</strong>, and nobody can explain why.</p>
+    <p>The CEO, Meera Iyer, walks over to the desk of the company's first data hire, Arjun:</p>
+    <blockquote>“We have support chats, customer feedback, an operations report and a policy document. Nobody has the time to read it all. Tell me what our customers are actually saying.”</blockquote>
+    <p>You are Arjun. Over this session and the next, FreshCart's messy text becomes something a machine can analyze. Notice that Meera did not ask for a model — she asked a business question. Before any algorithm can answer her, the text has to be put into shape. That is this session's job.</p>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="sec" id="why">
+  <span class="num">Section 1</span>
+  <h2>Why text needs preprocessing</h2>
+  <p>Computers do not understand text; they understand numbers. Text is also messy: different casing, punctuation, links, typos, numbers, and words in many forms.</p>
+  <div class="analogy"><span class="ic" aria-hidden="true">🥕</span><div><strong>Analogy.</strong> You do not throw a bag of vegetables straight into the pan. You wash them, peel them, chop them to a similar size, and discard what you do not need. Preprocessing is the washing and chopping step of NLP — most of a dish's quality is decided before the stove is lit.</div></div>
+
+  <h3>The four jobs of preprocessing</h3>
+  <div class="card" id="jobs">
+    <div class="tabs" role="tablist" aria-label="Preprocessing jobs"></div>
+    <div class="jobpanel" aria-live="polite"></div>
+  </div>
+
+  <h3>Same word, or not? Try it</h3>
+  <p>Four FreshCart reviews. Switch between a naive split on spaces and a normalized view, and watch the word counts change.</p>
+  <div class="card" id="naive">
+    <div class="mono" id="naive-reviews"></div>
+    <div class="tabs" role="group" aria-label="Tokenization mode" style="margin-top:10px">
+      <button class="tab" data-m="raw" aria-selected="true">Naive split on spaces</button>
+      <button class="tab" data-m="norm" aria-selected="false">Lowercase + strip punctuation</button>
+    </div>
+    <div id="naive-forms"></div>
+    <div class="bars" id="naive-bars" role="img" aria-label="Bar chart of the most frequent words under the selected mode"></div>
+  </div>
+  <p>To a computer, <code>fast</code>, <code>FAST!</code> and <code>fast.</code> are three different strings. “Delivery” is split across several spellings, so its true frequency is hidden, and any model built on these counts would be misled. Humans read meaning; computers compare characters. The goal is to make equivalent things look equivalent <em>without throwing away information we still need</em> — cleaning too aggressively can backfire, as later sections show.</p>
+
+  <div class="quiz" data-q="Q1. What is the main reason raw text must be preprocessed before use in a model?" data-a="0" data-opts='["Computers only understand numbers, not raw text","Computers understand grammar but not vocabulary","Computers prefer shorter sentences only","Computers cannot store text documents at all"]' data-e="Text is unstructured for a machine; preprocessing turns it into a numeric, model-ready format."></div>
+</section>
+
+<!-- 2 -->
+<section class="sec" id="tools">
+  <span class="num">Section 2</span>
+  <h2>NLTK vs spaCy</h2>
+  <p>Two libraries are used throughout, with different philosophies.</p>
+  <div class="grid g2">
+    <div class="card" style="margin:0"><div class="ctitle">NLTK</div><p style="margin:0">A well-stocked <strong>workshop</strong> with every tool hanging on the wall. You pick each tool, decide the order, and learn how each one works.</p></div>
+    <div class="card" style="margin:0"><div class="ctitle">spaCy</div><p style="margin:0">A modern <strong>assembly line</strong>. Text goes in at one end; tokens, tags, lemmas and entities come out the other end, already connected.</p></div>
+  </div>
+  <div class="card" id="cmp">
+    <div class="tabs" role="group" aria-label="Filter comparison">
+      <button class="tab" data-f="all" aria-selected="true">All features</button>
+      <button class="tab" data-f="use" aria-selected="false">How you use it</button>
+      <button class="tab" data-f="res" aria-selected="false">Resources &amp; setup</button>
+    </div>
+    <div class="tw"><table><thead><tr><th>Feature</th><th>NLTK</th><th>spaCy</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <p>Neither library is better; they are built for different jobs. This session uses both, and ends by deciding when to reach for which.</p>
+  <div class="quiz" data-q="Q2. Which best describes spaCy's design philosophy compared to NLTK?" data-a="1" data-opts='["Modular toolbox for research and teaching","Integrated pipeline built for production and speed","Database engine for storing large text corpora","Simple spreadsheet tool for word counting"]' data-e="spaCy chains tokenization, tagging, lemmatization and NER into one fast pipeline, built for production use."></div>
+</section>
+
+<!-- 3 -->
+<section class="sec" id="setup">
+  <span class="num">Section 3</span>
+  <h2>Environment setup and data loading</h2>
+  <p>The notebook runs in Google Colab, or any local Jupyter environment. Both libraries need extra downloads after installation:</p>
+  <ul>
+    <li><strong>NLTK</strong> needs data packages: tokenizer models, stop-word lists and WordNet.</li>
+    <li><strong>spaCy</strong> needs a trained language pipeline — here the small English one, <code>en_core_web_sm</code>.</li>
+  </ul>
+  <details class="code"><summary>Show setup code</summary>
+<pre><code>!pip install -q nltk spacy pandas matplotlib pypdf python-docx docx2txt reportlab
+!python -m spacy download en_core_web_sm --quiet
+
+import nltk
+for resource in ["punkt_tab", "stopwords", "wordnet", "omw-1.4"]:
+    nltk.download(resource, quiet=True)
+
+import spacy, pandas as pd
+nlp = spacy.load("en_core_web_sm")
+print(nlp.pipe_names)</code></pre></details>
+  <p>The libraries used: <code>nltk</code> and <code>spacy</code> (tokenization, stop words, stemming, lemmatization), <code>pandas</code> (CSV), <code>pypdf</code> (PDF text), <code>docx2txt</code> (Word text), <code>re</code> (regular-expression cleaning) and <code>string</code> (punctuation).</p>
+  <div class="callout tan"><strong class="k">spaCy is an assembly line</strong><p><code>nlp.pipe_names</code> lists the pipeline components. Text enters <code>nlp(...)</code> and passes through each in turn. This session uses the tokenizer, the lemmatizer and a few built-in attributes; the tagger, parser and entity recognizer come in Session 2.</p></div>
+
+  <h3>Four sources, four formats</h3>
+  <p>FreshCart's text lives in four places. Select a source to see its sample and the right tool for loading it.</p>
+  <div class="card" id="sources">
+    <div class="tabs" role="tablist" aria-label="Text sources"></div>
+    <div class="srcpanel" aria-live="polite"></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Format</th><th>Typical tool</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>TXT</td><td><code>open()</code></td><td>Always state the encoding, usually <code>utf-8</code></td></tr>
+      <tr><td>CSV</td><td><code>pandas.read_csv</code></td><td>Text usually sits in one column</td></tr>
+      <tr><td>PDF</td><td><code>pypdf</code> (or <code>pdfminer.six</code>)</td><td>Scanned PDFs are images and need OCR instead</td></tr>
+      <tr><td>DOCX</td><td><code>docx2txt</code> (or <code>python-docx</code>)</td><td>Headings and paragraphs come out as plain text</td></tr>
+      <tr><td>Databases, web</td><td><code>sqlite3</code>, <code>psycopg2</code>, <code>requests</code>, <code>BeautifulSoup</code></td><td>Same idea: get the text out, then clean it</td></tr>
+    </tbody></table></div>
+  <div class="callout"><strong class="k">Real data has surprises</strong><p>The DOCX output contains a <em>curly</em> apostrophe in “We’re”, not the straight one on a keyboard. Word processors insert these automatically, and they will break a naive contraction rule later.</p></div>
+  <p>All texts are combined into one table with a <code>source</code> column so every piece of text can be traced to its origin: one row for the TXT chat, one per CSV review, one for the PDF and one for the DOCX.</p>
+  <details class="code"><summary>Show corpus-building code</summary>
+<pre><code>rows = [("txt", txt_text)]
+rows += [("csv", review) for review in csv_df["review"]]
+rows += [("pdf", pdf_text), ("docx", docx_text)]
+
+corpus_df = pd.DataFrame(rows, columns=["source", "text"])
+corpus_df["char_count"] = corpus_df["text"].str.len()</code></pre></details>
+</section>
+
+<!-- 4 -->
+<section class="sec" id="clean">
+  <span class="num">Section 4</span>
+  <h2>Initial text cleaning</h2>
+  <p>Before cleaning the whole corpus, each step is practised on one deliberately noisy complaint so every transformation is visible.</p>
+  <div class="mono" id="demo-orig"></div>
+
+  <h3>The step explorer</h3>
+  <p>Move through the six cleaning steps. Text added or changed by a step is highlighted on the right; text removed is struck through on the left.</p>
+  <div class="card" id="stepper">
+    <div class="steps" role="group" aria-label="Cleaning steps"></div>
+    <div id="step-info" aria-live="polite"></div>
+    <div class="row" style="align-items:flex-start;margin-top:8px">
+      <div class="pane"><h5>Before this step</h5><div class="mono" id="step-before"></div></div>
+      <div class="pane"><h5>After this step</h5><div class="mono" id="step-after"></div></div>
+    </div>
+    <p id="step-len" style="margin:8px 0 0;font-size:15px;color:var(--muted)"></p>
+  </div>
+
+  <h3>Regular expressions, demystified</h3>
+  <p>A regular expression (regex) describes a text pattern. Hover or focus a piece of the URL pattern below to see what it means.</p>
+  <div class="card">
+    <div class="mono" style="font-size:18px" id="urlpat" aria-label="URL regex pattern broken into parts">
+      <span class="regpart" tabindex="0" data-t="“http” followed by an optional “s”, then ://">https?://</span><span class="regpart" tabindex="0" data-t="or">|</span><span class="regpart" tabindex="0" data-t="“www.” — the backslash makes the dot literal">www\.</span><span class="regpart" tabindex="0" data-t="one or more non-whitespace characters">\S+</span>
+    </div>
+    <div id="regexplain" class="callout tan" role="status"><p>Hover over a part of the pattern.</p></div>
+    <p>Notice the two alternatives: <code>https?://\S+</code> or <code>www\.\S+</code>.</p>
+    <h4>A useful shortcut: negated character classes</h4>
+    <p>Regex can match the <em>opposite</em> of a class using <code>[^...]</code>. <code>\w</code> matches a letter, digit or underscore; <code>\s</code> matches whitespace. So <code>[^\w\s]</code> matches anything that is <strong>not</strong> a letter, digit, underscore or space — most punctuation and symbols in one shot.</p>
+    <pre><code>import re
+sample = "Data Science in 2025: Trends, Challenges &amp; Opportunities!"
+re.sub(r"[^\w\s]", "", sample)</code></pre>
+    <p>Digits survive this pattern because <code>\w</code> includes them; stripping digits still needs a separate <code>\d+</code> step.</p>
+  </div>
+
+  <div class="card" id="rx">
+    <div class="ctitle">Regex tester</div>
+    <div class="row">
+      <div class="pane"><label for="rx-pat">Pattern</label>
+        <select id="rx-pat">
+          <option value="url">URLs — https?://\S+|www\.\S+</option>
+          <option value="email">Emails — \b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b</option>
+          <option value="punct">Punctuation &amp; symbols — [^\w\s]</option>
+          <option value="digits">Digits — \d+</option>
+          <option value="html">HTML tags — &lt;[^&gt;]+&gt;</option>
+        </select></div>
+    </div>
+    <label for="rx-in" style="display:block;margin-top:10px">Text (edit freely)</label>
+    <textarea id="rx-in">Hi!!! Order #48213 is late. See https://freshcart.example/refund or www.freshcart.example/help, mail priya.s@mail.example. &lt;b&gt;Rs. 120&lt;/b&gt;</textarea>
+    <h5 style="margin:12px 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Matches found</h5>
+    <div class="mono" id="rx-out" aria-live="polite"></div>
+    <p id="rx-count" style="margin:6px 0 0;font-size:15px;color:var(--muted)"></p>
+  </div>
+  <div class="callout"><strong class="k">Test before you trust</strong><p>Print what a pattern finds before replacing anything: if <code>findall</code> shows something unexpected, you have found the bug before it silently damaged your data. A widely copied URL pattern contains the range <code>[$-_@.&amp;+]</code>. That range does not mean “these special characters” — it covers a whole block of ASCII characters, including <code>/ : ; &lt; &gt; ? [ ] ^</code> and all uppercase letters. Always test on strings that should match and strings that should not.</p></div>
+
+  <h3>Contractions and the curly apostrophe</h3>
+  <p>Contractions like “weren't” hide a negation. Deleting punctuation turns “weren't” into “werent”, a word nobody wrote. So common patterns are expanded first, and the curly apostrophe from the DOCX file is converted to a straight one.</p>
+  <div class="tw"><table><thead><tr><th>Input</th><th>Output</th><th>Rule</th></tr></thead><tbody>
+    <tr><td>weren't</td><td>were not</td><td><code>n't</code> → <code> not</code></td></tr>
+    <tr><td>won't / can't</td><td>will not / can not</td><td>irregular forms handled first</td></tr>
+    <tr><td>I've</td><td>i</td><td>endings <code>'s 're 've 'll 'd 'm</code> dropped</td></tr>
+  </tbody></table></div>
+
+  <h3>Delete or replace punctuation?</h3>
+  <div class="card" id="punct">
+    <label for="pt-in">Try a string</label>
+    <input type="text" id="pt-in" value="e-mail us, well-known riders, rain...stuck">
+    <div class="row" style="margin-top:12px;align-items:flex-start">
+      <div class="pane"><h5>Delete each character</h5><div class="mono" id="pt-del"></div></div>
+      <div class="pane"><h5>Replace with a space</h5><div class="mono" id="pt-sp"></div></div>
+    </div>
+    <p style="margin:8px 0 0">Deleting is fast but glues words together (“wellknown”, “rainstuck”). Replacing with a space is safer; the extra spaces are cleaned up later.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="callout tan"><strong class="k">Trade-off · lowercasing</strong><p>It erases signals: “US” (the country) and “us” (the pronoun) look identical, and capitalised names help entity recognition. Lowercasing is fine for word counting; run entity recognition (Session 2) on text that still has its original casing.</p></div>
+    <div class="callout tan"><strong class="k">Trade-off · removing numbers</strong><p>Numbers can carry meaning: “45 minutes late” says more than “late”. If a task needs durations, prices or quantities, keep the numbers or swap them for a placeholder token such as <code>&lt;NUM&gt;</code>.</p></div>
+  </div>
+
+  <h3>Does the order of steps matter?</h3>
+  <p>Yes. Compare the same input cleaned in the right order versus stripping punctuation <em>first</em>.</p>
+  <div class="card" id="order">
+    <div class="tabs" role="group" aria-label="Order of steps">
+      <button class="tab" data-o="right" aria-selected="true">URLs first (correct)</button>
+      <button class="tab" data-o="wrong" aria-selected="false">Punctuation first (wrong)</button>
+    </div>
+    <p id="order-note" aria-live="polite"></p>
+    <div class="mono" id="order-out"></div>
+  </div>
+  <p>Without its <code>://</code> and dots, a link is no longer recognizable, so fragments survive. <strong>Rule of thumb:</strong> remove structured patterns (URLs, emails, HTML) first; then handle contractions, then punctuation, numbers and whitespace.</p>
+
+  <h3>One reusable function</h3>
+  <p>Once cleaning lives in a function, it applies equally to ten texts or ten million.</p>
+<pre><code>def basic_clean(text, keep_numbers=False):
+    text = text.lower()
+    text = url_pattern.sub(" ", text)
+    text = email_pattern.sub(" ", text)
+    text = expand_contractions(text)
+    text = text.translate(space_punct)
+    if not keep_numbers:
+        text = re.sub(r"\d+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()</code></pre>
+  <div class="card" id="bc">
+    <div class="ctitle">Run basic_clean yourself</div>
+    <textarea id="bc-in" aria-label="Text to clean">Hi!!! My order #48213 arrived 45 minutes LATE &amp; the riders weren’t rude. See www.freshcart.example/help or mail priya.s@mail.example. Refund of Rs. 120 pending!!!</textarea>
+    <label style="display:block;margin:8px 0"><input type="checkbox" id="bc-num"> keep_numbers=True</label>
+    <div class="mono" id="bc-out" aria-live="polite"></div>
+  </div>
+
+  <h3>Try it yourself</h3>
+  <div class="card">
+    <h4 style="margin-top:0">Scraped HTML</h4>
+    <p>FreshCart also scrapes reviews from a website, and the text contains HTML tags: <code>&lt;p&gt;Great &lt;b&gt;packaging&lt;/b&gt;!&lt;br&gt;Will order again.&lt;/p&gt;</code>. Write a regex that removes the tags, then pass the result through <code>basic_clean</code>.</p>
+    <details class="reveal"><summary>Show solution</summary>
+<pre><code>no_tags = re.sub(r"&lt;[^&gt;]+&gt;", " ", scraped)
+print(basic_clean(no_tags))</code></pre>
+      <p style="margin:0">Output: <code id="html-sol"></code></p></details>
+    <h4>Extend the cleaner with an AI assistant</h4>
+    <p>Scraped reviews sometimes contain hashtags (<code>#freshcart</code>) and phone numbers (<code>+91 98765 43210</code>), which <code>basic_clean</code> does not touch.</p>
+    <ol>
+      <li>Ask an AI assistant for a regex that removes hashtags and Indian phone numbers, and to explain each part of the pattern.</li>
+      <li>Test it on a sentence you write yourself before trusting it — exactly as with the URL pattern.</li>
+      <li>Add it to <code>basic_clean</code> and confirm it does not accidentally delete anything else, such as a rupee amount.</li>
+    </ol>
+    <p style="margin:0"><strong>Reflect:</strong> Did the AI's first answer work without changes? What did you have to fix or test yourself?</p>
+  </div>
+
+  <div class="quiz" data-q="Q3. Why should URLs and emails be removed before expanding contractions and stripping punctuation?" data-a="2" data-opts='["Email addresses contain stop words that confuse the tokenizer","Contractions never appear inside URLs or email addresses","Punctuation removal destroys the pattern a URL regex needs","URLs must be lowercased before punctuation removal works"]' data-e="Once :// and dots are stripped, a URL pattern can no longer recognize the link, leaving unrecognizable fragments behind."></div>
+</section>
+
+<!-- 5 -->
+<section class="sec" id="token">
+  <span class="num">Section 5</span>
+  <h2>Tokenization</h2>
+  <p>A <strong>token</strong> is a unit of text treated as one item: a sentence, a word, or even a piece of a word. Tokenization turns one long string into a list of units a program can count, filter and compare.</p>
+  <div class="analogy"><span class="ic" aria-hidden="true">🚂</span><div><strong>Analogy.</strong> A long train of connected coaches. Sentence tokenization uncouples the train by journey; word tokenization uncouples it coach by coach.</div></div>
+
+  <h3>5.1 Sentence tokenization</h3>
+  <p>Sentence boundaries are harder than they look: a period does not always end a sentence. “Dr.”, “Rs.”, “a.m.” and “U.K.” all contain periods.</p>
+  <div class="card">
+    <div class="ctitle">Input</div>
+    <div class="mono">Dr. Rao joined FreshCart in Bengaluru at 9 a.m. on Monday. He asked, "Why are refunds so slow?" The team promised Rs. 120 by Friday. Is that fast enough?</div>
+    <div class="ctitle" style="margin-top:14px">spaCy <code>doc.sents</code> — 4 sentences</div>
+    <ol class="mono" style="padding-left:34px;margin:6px 0">
+      <li>Dr. Rao joined FreshCart in Bengaluru at 9 a.m. on Monday.</li>
+      <li>He asked, "Why are refunds so slow?"</li>
+      <li>The team promised Rs. 120 by Friday.</li>
+      <li>Is that fast enough?</li>
+    </ol>
+    <p style="margin:8px 0 0">spaCy did not split at “Dr.”, “a.m.” or “Rs.”. NLTK's <code>sent_tokenize</code> uses a trained statistical model called <strong>Punkt</strong> that learns abbreviations; spaCy derives boundaries from its <strong>dependency parser</strong> as a by-product of understanding grammar. Different methods can give different answers, and neither is perfect — always look at your own data.</p>
+  </div>
+
+  <div class="callout"><strong class="k">Split sentences before cleaning</strong><p>Sentence tokenization relies on punctuation and capitalization, so run it on the raw text. Use the toggle to see what cleaning does to the support chat.</p></div>
+  <div class="card" id="collapse">
+    <div class="tabs" role="group" aria-label="Raw or cleaned">
+      <button class="tab" data-c="raw" aria-selected="true">Raw support chat</button>
+      <button class="tab" data-c="clean" aria-selected="false">After basic_clean</button>
+    </div>
+    <div class="mono" id="collapse-out"></div>
+    <p id="collapse-note" style="margin:8px 0 0"></p>
+  </div>
+
+  <h3>5.2 Word tokenization</h3>
+  <p>A stress test: a contraction, a URL, an email, a price and hyphenated compounds.</p>
+  <div class="card" id="wt">
+    <div class="mono">Riders weren't late! Visit https://freshcart.example/help or email support@freshcart.example. Cost: $5.99. Well-known brands like Coca-Cola also deliver.</div>
+    <div class="ctitle" style="margin-top:14px">spaCy tokens (27) — highlight:</div>
+    <div class="tabs" role="group" aria-label="Highlight token types">
+      <button class="tab" data-h="none" aria-selected="true">None</button>
+      <button class="tab" data-h="url" aria-selected="false">URL &amp; email</button>
+      <button class="tab" data-h="contr" aria-selected="false">Contraction</button>
+      <button class="tab" data-h="hyph" aria-selected="false">Hyphens</button>
+      <button class="tab" data-h="price" aria-selected="false">Price</button>
+    </div>
+    <div id="wt-toks" aria-label="spaCy tokens"></div>
+    <p id="wt-note" aria-live="polite" style="margin:8px 0 0"></p>
+  </div>
+  <div class="tw"><table><thead><tr><th>Case</th><th>NLTK <code>word_tokenize</code></th><th>spaCy</th></tr></thead><tbody>
+    <tr><td>“weren't”</td><td colspan="2">Both split into <code>were</code> + <code>n't</code></td></tr>
+    <tr><td>URLs and emails</td><td>Broken apart at punctuation</td><td>Built-in rules keep each as one token</td></tr>
+    <tr><td>Hyphenated “Coca-Cola”</td><td>Generally kept as one token</td><td>Split into <code>Coca</code>, <code>-</code>, <code>Cola</code></td></tr>
+  </tbody></table></div>
+  <p>Neither choice is wrong, but a brand name or compound can look very different depending on the tokenizer. That is why links are removed in cleaning <em>before</em> tokenizing, and why you should check tokenization on a sample of your own domain's vocabulary.</p>
+  <p>spaCy tokens are objects, not just strings. Attributes such as <code>is_alpha</code>, <code>is_punct</code>, <code>like_num</code>, <code>like_url</code> and <code>like_email</code> are a convenient alternative to regex; the final pipeline uses <code>is_alpha</code>.</p>
+  <p><strong>On clean text, the two tokenizers agree.</strong> Their differences appear on messy text — another reason cleaning matters.</p>
+
+  <h3>A quick speed check</h3>
+  <p>Instead of trusting a table, measure. Repeat FreshCart's text many times and time three things; the pattern matters more than the exact values, which depend on your machine.</p>
+  <div class="card" id="speed">
+    <div class="flow" role="group" aria-label="Three things to time">
+      <button type="button" data-i="0" aria-pressed="true"><b>1</b>NLTK <code>word_tokenize</code><small>Tokenizer only</small></button>
+      <button type="button" data-i="1" aria-pressed="false"><b>2</b>spaCy <code>nlp.make_doc</code><small>Tokenizer only</small></button>
+      <button type="button" data-i="2" aria-pressed="false"><b>3</b>spaCy <code>nlp(...)</code><small>Full pipeline</small></button>
+    </div>
+    <div id="speed-out" class="callout tan" aria-live="polite"></div>
+  </div>
+  <p>The fair question is not “which library tokenizes faster?” but “how much do I get for the time spent?” If you only need tokens, run the tokenizer alone or disable the components you don't need. If you need linguistic annotations, spaCy gives them all in a single pass.</p>
+</section>
+
+<!-- 6 -->
+<section class="sec" id="stop">
+  <span class="num">Section 6</span>
+  <h2>Stop word removal</h2>
+  <p><strong>Stop words</strong> are very common words (“the”, “is”, “in”, “and”) that carry little meaning on their own.</p>
+  <div class="analogy"><span class="ic" aria-hidden="true">🔎</span><div><strong>Analogy.</strong> Searching for “best grocery delivery app in Bengaluru”, the words that matter are <em>best, grocery, delivery, app, Bengaluru</em>. Removing filler is like trimming the “um” and “you know” from a spoken transcript.</div></div>
+  <p>Both libraries ship stop word lists, and the lists are <strong>not identical</strong>: different teams made different choices about what counts. “Stop word” is not a law of nature — it is a decision, and you can change it.</p>
+
+  <h3>The danger: negation</h3>
+  <p>Default lists contain “not”, “no” and “nor”. Removing them can flip the meaning of a review. Toggle the option below on the review “the delivery was not on time and the eggs were not fresh”.</p>
+  <div class="card" id="neg">
+    <label><input type="checkbox" id="neg-keep"> Preserve negations (remove them from the stop list)</label>
+    <div class="mono" style="margin-top:10px">the delivery was not on time and the eggs were not fresh</div>
+    <h5 style="margin:10px 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Tokens after stop word removal</h5>
+    <div id="neg-toks" aria-live="polite"></div>
+    <p id="neg-note" style="margin:8px 0 0"></p>
+  </div>
+  <p>With the default list, a complaint reduces to something that reads like praise: <em>delivery, time, eggs, fresh</em>. A sentiment model would be fooled. The fix is to subtract a set of negations from the stop list.</p>
+<pre><code>NEGATIONS = {"no", "not", "nor", "never", "nobody", "nothing", "none", "neither", "cannot"}
+custom_stop_words = nltk_stop_words - NEGATIONS</code></pre>
+
+  <div class="quiz" data-q="Q4. What problem occurs when &quot;not&quot; is removed as a stop word from &quot;not fresh&quot;?" data-a="3" data-opts='["The sentence becomes too short for sentiment analysis","The tokenizer fails to split the sentence into words","The word “fresh” gets duplicated in the token list","The negative meaning is lost and “fresh” looks positive"]' data-e="Default stop word lists include negations, so a complaint can be flipped into something that reads as praise."></div>
+
+  <h3>Domain-specific stop words</h3>
+  <p>Every company has words that appear in nearly every document and say nothing useful. At FreshCart, speaker labels such as “customer” and “agent” and the brand name are good candidates. Find them by looking at frequencies: with no removal the top of the list is dominated by “the”, “and”, “was”; after standard removal, real topics appear, but “customer”, “agent” and “freshcart” still rank high just because of how the data is formatted.</p>
+  <div class="card">
+    <div class="ctitle">Building the final stop list</div>
+    <svg viewBox="0 0 760 150" role="img" aria-label="Final stop list equals NLTK list union spaCy list, minus negations, plus domain words" style="width:100%;height:auto">
+      <g font-family="system-ui,sans-serif" font-size="15" text-anchor="middle">
+        <rect x="6" y="38" width="130" height="64" rx="12" fill="#F6DFC8" stroke="#B84A12" stroke-width="2"/><text x="71" y="66" font-weight="700" fill="#38251A">NLTK list</text><text x="71" y="86" fill="#6A5442" font-size="13">stop words</text>
+        <text x="156" y="76" font-size="26" fill="#7A3210" font-weight="700">∪</text>
+        <rect x="176" y="38" width="130" height="64" rx="12" fill="#F6DFC8" stroke="#B84A12" stroke-width="2"/><text x="241" y="66" font-weight="700" fill="#38251A">spaCy list</text><text x="241" y="86" fill="#6A5442" font-size="13">stop words</text>
+        <text x="328" y="76" font-size="26" fill="#7A3210" font-weight="700">−</text>
+        <rect x="348" y="38" width="130" height="64" rx="12" fill="#F3E3BD" stroke="#D9962F" stroke-width="2" stroke-dasharray="5 4"/><text x="413" y="66" font-weight="700" fill="#38251A">NEGATIONS</text><text x="413" y="86" fill="#6A5442" font-size="13">kept in text</text>
+        <text x="500" y="76" font-size="26" fill="#7A3210" font-weight="700">+</text>
+        <rect x="520" y="38" width="150" height="64" rx="12" fill="#F3E3BD" stroke="#D9962F" stroke-width="2"/><text x="595" y="66" font-weight="700" fill="#38251A">Domain words</text><text x="595" y="86" fill="#6A5442" font-size="13">freshcart, customer…</text>
+        <text x="690" y="76" font-size="26" fill="#7A3210" font-weight="700">=</text>
+        <rect x="706" y="44" width="50" height="52" rx="12" fill="#B84A12"/><text x="731" y="76" fill="#fff" font-weight="700" font-size="13">final</text>
+      </g>
+    </svg>
+<pre><code>DOMAIN_STOP_WORDS = {"freshcart", "customer", "agent", "order"}
+
+final_stop_words = (nltk_stop_words | spacy_stop_words) - NEGATIONS
+final_stop_words |= DOMAIN_STOP_WORDS</code></pre>
+    <p style="margin:0">The two libraries are ingredients, not rivals. This final list is one more reusable piece of the pipeline.</p>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">AI task: a domain stop list for another business</h4>
+    <ol style="margin:0 0 8px">
+      <li>Pick a business — a hotel booking site, a food delivery app, or a bank's support chat.</li>
+      <li>Ask an AI assistant for 8–10 domain-specific stop words, similar to “freshcart”, “customer”, “agent”, “order”.</li>
+      <li>Ask it to justify each word, and push back if a suggestion could carry sentiment the way “not” does.</li>
+    </ol>
+    <p style="margin:0"><strong>Reflect:</strong> Did the AI suggest any word you disagreed with? Why?</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="sec" id="stem">
+  <span class="num">Section 7</span>
+  <h2>Stemming and lemmatization</h2>
+  <p>After stop words, many forms of the same idea remain: “delivered”, “delivering”, “deliveries”. The aim is to group them.</p>
+  <div class="tw"><table><thead><tr><th></th><th>Stemming</th><th>Lemmatization</th></tr></thead><tbody>
+    <tr><td><strong>Method</strong></td><td>Heuristic rules that chop off word endings</td><td>Dictionary and grammar lookup</td></tr>
+    <tr><td><strong>Output</strong></td><td>May not be a real word (“deliveri”)</td><td>Always a real word (“delivery”)</td></tr>
+    <tr><td><strong>Speed</strong></td><td>Faster</td><td>Slower</td></tr>
+    <tr><td><strong>Needs grammar info</strong></td><td>No</td><td>Yes — part of speech improves accuracy</td></tr>
+  </tbody></table></div>
+  <div class="analogy"><span class="ic" aria-hidden="true">🌿</span><div><strong>Analogy.</strong> Stemming is a gardener with a machete: fast, effective, a bit rough. Lemmatization is a botanist with a plant guide: slower, but names the exact species.</div></div>
+
+  <h3>7.1 Stemming with NLTK's PorterStemmer</h3>
+  <div class="card" id="stemtab">
+    <div class="tw" style="margin-top:0"><table><thead><tr><th>Word</th><th>Porter stem</th><th>Real word?</th></tr></thead><tbody></tbody></table></div>
+    <p style="margin:8px 0 0">Stemming gave <code>deliv</code> for some forms and <code>deliveri</code> for others, so even related words were not fully merged; “studies” became <code>studi</code>, not a word. Stems suit search engines, where nobody reads them. When humans read the output, real words are better.</p>
+  </div>
+
+  <h3>7.2 NLTK lemmatization: why part of speech matters</h3>
+  <p>NLTK's <code>WordNetLemmatizer</code> assumes every word is a <strong>noun</strong> unless told otherwise.</p>
+  <div class="card" id="pos">
+    <div class="tabs" role="group" aria-label="Part of speech supplied">
+      <button class="tab" data-p="no" aria-selected="true">Default (treated as noun)</button>
+      <button class="tab" data-p="yes" aria-selected="false">With correct part of speech</button>
+    </div>
+    <div class="tw"><table><thead><tr><th>Call</th><th>Result</th></tr></thead><tbody id="pos-body"></tbody></table></div>
+  </div>
+  <p>NLTK makes you supply the part of speech yourself — flexible, but easy to forget.</p>
+  <div class="quiz" data-q="Q5. Why did NLTK's WordNetLemmatizer fail to change &quot;running&quot; to &quot;run&quot; by default?" data-a="0" data-opts='["It assumes every word is a noun unless told otherwise","It only works on words that are already lowercase","It requires a spaCy model to be loaded first","It cannot process verbs ending in “-ing” at all"]' data-e="Without a supplied part-of-speech tag, WordNetLemmatizer treats every word as a noun, so verb forms often go unchanged."></div>
+
+  <h3>7.3 Lemmatization with spaCy</h3>
+  <p>spaCy assigns a part of speech to every token during processing, so lemmas come built in. (Part-of-speech tagging gets a full treatment in Session 2; for now treat <code>pos_</code> as extra information the pipeline worked out.) Click a word to compare.</p>
+  <div class="card" id="lem">
+    <div id="lem-toks" role="group" aria-label="Words in the sentence"></div>
+    <div id="lem-out" class="callout tan" aria-live="polite" style="margin-bottom:0"></div>
+    <div class="tw"><table><thead><tr><th>Token</th><th>POS (spaCy)</th><th>Porter stem</th><th>spaCy lemma</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <p>A stemmer works only on spelling, so it cannot know that “ran” is a past form of “run”. A lemmatizer uses a dictionary and the word's role in the sentence, so it can. spaCy handled this with no extra work, while NLTK needed the part of speech passed in.</p>
+  <div class="card">
+    <h4 style="margin-top:0">AI task: explain it back</h4>
+    <ol style="margin:0 0 8px">
+      <li>Ask an AI assistant to explain stemming vs lemmatization with an analogy other than gardener/botanist.</li>
+      <li>Give it one tricky word of your own (not “running” or “better”), ask for the predicted stem and lemma, then check with <code>porter.stem()</code> and <code>wnl.lemmatize()</code> in a new cell.</li>
+      <li>Note whether the prediction matched the code's output.</li>
+    </ol>
+    <p style="margin:0">Use AI to build intuition, then verify with code — never accept an NLP claim untested.</p>
+  </div>
+
+  <h3>Which one should we use?</h3>
+  <div class="tw"><table><thead><tr><th>Situation</th><th>Choice</th></tr></thead><tbody>
+    <tr><td>Search engine, huge volume, speed first</td><td>Stemming</td></tr>
+    <tr><td>Topic modelling or analysis where humans read the words</td><td>Lemmatization</td></tr>
+    <tr><td>Downstream models that benefit from clean vocabulary</td><td>Usually lemmatization</td></tr>
+  </tbody></table></div>
+  <p>Meera will read the results, so FreshCart chooses <strong>lemmatization with spaCy</strong>.</p>
+</section>
+
+<!-- 8 -->
+<section class="sec" id="pipeline">
+  <span class="num">Section 8</span>
+  <h2>Putting it together</h2>
+  <p>Every piece of the workflow is now in place. Select a stage to see what it does.</p>
+  <div class="card" id="pipe">
+    <div class="flow" role="group" aria-label="Pipeline stages"></div>
+    <div id="pipe-out" class="callout tan" aria-live="polite" style="margin-bottom:0"></div>
+  </div>
+  <p>For speed, a lighter spaCy pipeline is loaded without the parser and entity recognizer, since only tokens and lemmas are needed.</p>
+<pre><code>nlp_light = spacy.load("en_core_web_sm", disable=["parser", "ner"])
+
+def preprocess(text, lemmatize=True, stop_words=final_stop_words):
+    cleaned = basic_clean(text)
+    doc = nlp_light(cleaned)
+    tokens = []
+    for token in doc:
+        if token.is_space or not token.is_alpha:
+            continue
+        if token.lower_ in stop_words:
+            continue
+        tokens.append(token.lemma_.lower() if lemmatize else token.text)
+    return tokens</code></pre>
+
+  <h3>The pipeline on the noisy complaint</h3>
+  <p>Cleaned text, token by token. Switch the view to see which tokens survive and what they become.</p>
+  <div class="card" id="run">
+    <div class="mono" id="run-orig"></div>
+    <div class="tabs" role="group" aria-label="Pipeline view" style="margin-top:12px">
+      <button class="tab" data-v="tok" aria-selected="true">Tokens after cleaning</button>
+      <button class="tab" data-v="stop" aria-selected="false">Stop words removed</button>
+      <button class="tab" data-v="lem" aria-selected="false">Lemmatized (final)</button>
+    </div>
+    <div id="run-toks" aria-live="polite"></div>
+    <p id="run-note" style="margin:8px 0 0"></p>
+  </div>
+  <p>The links, email, order number, punctuation and filler words are gone; “weren't rude” survives as “not rude”; and verbs return to base forms. Applied to the whole FreshCart corpus, words about lateness, delivery, and damaged or refunded items rise to the top of a frequency chart — a useful hint, but a frequency chart only says <em>which</em> words appear, not who is complaining about what, which products or places are involved, or how words relate. The cleaned corpus is saved as <code>freshcart_clean.csv</code>; Session 2 starts from it.</p>
+
+  <h3>Choosing between NLTK and spaCy</h3>
+  <div class="tw"><table><thead><tr><th>Project need</th><th>Better fit</th><th>Why</th></tr></thead><tbody>
+    <tr><td>Teaching, experimenting, comparing algorithms</td><td>NLTK</td><td>Modular, transparent building blocks</td></tr>
+    <tr><td>Large volume of text in production</td><td>spaCy</td><td>Built for throughput, integrated pipeline</td></tr>
+    <tr><td>Lemmas, entities and dependencies in one pass</td><td>spaCy</td><td>Everything comes with the <code>Doc</code></td></tr>
+    <tr><td>Classic corpora and lexical resources (WordNet, VADER)</td><td>NLTK</td><td>Large collection of datasets and lexicons</td></tr>
+    <tr><td>Quick stemming</td><td>NLTK</td><td>Simple stemmers such as Porter</td></tr>
+    <tr><td>Real project</td><td>Often both</td><td>Use each where it is strongest</td></tr>
+  </tbody></table></div>
+  <h4>Check yourself: which library, and why?</h4>
+  <div class="grid g3" id="scen"></div>
+</section>
+
+<!-- recap -->
+<section class="sec" id="recap">
+  <span class="num">Recap</span>
+  <h2>What we built</h2>
+  <p>A reusable pipeline that loads text from TXT, CSV, PDF and DOCX, cleans it, tokenizes it, removes stop words and reduces words to their lemmas.</p>
+  <div class="grid g2">
+    <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div>
+      <ul style="margin:0;padding-left:20px">
+        <li>Computers compare strings, so equivalent text must be made to look equivalent.</li>
+        <li>Order matters: structured patterns first (URLs, emails), then contractions, then punctuation, numbers and whitespace.</li>
+        <li>Sentence tokenization needs punctuation, so run it before cleaning.</li>
+        <li>Stop word lists are a choice: preserve negations, add domain words.</li>
+        <li>Stemming is fast and rough; lemmatization is slower and returns real words.</li>
+        <li>NLTK and spaCy complement each other.</li>
+      </ul></div>
+    <div class="card" style="margin:0"><div class="ctitle">Common mistakes to avoid</div>
+      <ul style="margin:0;padding-left:20px">
+        <li>Removing negations and flipping the meaning of a review.</li>
+        <li>Deleting punctuation without spacing, which glues words together.</li>
+        <li>Using a copied regex without testing it.</li>
+        <li>Lowercasing text you plan to use for entity recognition.</li>
+      </ul></div>
+  </div>
+  <div class="story">
+    <span class="num">The story so far</span>
+    <p>Arjun has turned four messy sources into one clean corpus, and the first frequency chart points toward late and damaged deliveries. Meera is interested, but has follow-up questions:</p>
+    <blockquote>“Which products are damaged? Which areas have late deliveries? Is the report's 41-minute delivery time connected to what customers write?”</blockquote>
+    <p style="margin:0">A bag of cleaned words cannot answer those. Next, Arjun needs to understand the grammar and structure of the text, find the people, places and numbers inside it, and convert words into numbers a model can use: part-of-speech tagging, entities and TF-IDF, starting from the saved <code>freshcart_clean.csv</code>.</p>
+  </div>
+</section>
+</div>
+</main>
+
+<footer>NLP: Class 1 (Post-Read)</footer>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+
+/* progress + nav */
+const secs=$$("section.sec[id]");const links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";
+ let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});
+ links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* quizzes */
+$$(".quiz").forEach(q=>{
+  const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;
+  q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+q.dataset.q+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';
+  const box=$(".opts",q),fb=$(".fb",q);
+  opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+o;
+    b.onclick=()=>{ $$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});
+      if(i!==ans)b.classList.add("wrong");
+      fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+q.dataset.e;};
+    box.appendChild(b);});
+});
+
+/* jobs */
+const JOBS=[
+ ["Cleaning","Remove noise: URLs, symbols, extra spaces.","Strip refund links from chat logs."],
+ ["Normalization","Make equivalent things look the same.","“LATE”, “Late” and “late” become one word."],
+ ["Tokenization","Split text into units (sentences, words).","One review becomes a list of words."],
+ ["Extracting meaning","Reduce words to base forms; later, tag grammar and entities.","“delivered”, “delivering” and “deliveries” point to “deliver”."]];
+(function(){const root=$("#jobs"),tl=$(".tabs",root),pn=$(".jobpanel",root);
+ JOBS.forEach((j,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.setAttribute("role","tab");b.textContent=(i+1)+" · "+j[0];tl.appendChild(b);
+  b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));pn.innerHTML="<p><strong>What it means:</strong> "+j[1]+"</p><p style='margin:0'><strong>FreshCart example:</strong> "+j[2]+"</p>";};});
+ $(".tab",tl).click();})();
+
+/* naive demo */
+(function(){
+ const R=["Delivery was FAST!","fast delivery, loved it","Delivery: fast.","The delivery was not fast at all"];
+ $("#naive-reviews").textContent=R.map(r=>"• "+r).join("\n");
+ const root=$("#naive");
+ function render(m){
+  let toks=R.join(" ").split(" ");
+  if(m==="norm")toks=toks.map(t=>t.toLowerCase().replace(/[^\w\s]/g,"")).filter(Boolean);
+  const c={};toks.forEach(t=>c[t]=(c[t]||0)+1);
+  const forms=k=>[...new Set(toks.filter(t=>t.toLowerCase().includes(k)))].sort();
+  $("#naive-forms").innerHTML="<p style='margin:12px 0 0'>Distinct forms of “fast”: "+forms("fast").map(f=>"<code>"+esc(f)+"</code>").join(" ")+" → <strong>"+forms("fast").length+"</strong><br>Distinct forms of “delivery”: "+forms("delivery").map(f=>"<code>"+esc(f)+"</code>").join(" ")+" → <strong>"+forms("delivery").length+"</strong></p>";
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,7),mx=top[0][1];
+  $("#naive-bars").innerHTML=top.map(([w,n])=>"<div class='bar'><span class='l'>"+esc(w)+"</span><i style='width:"+(n/mx*100)+"%'></i><span>"+n+"</span></div>").join("");
+ }
+ tabs(root,".tab",b=>render(b.dataset.m));render("raw");
+})();
+
+/* comparison */
+(function(){
+ const D=[
+ ["Primary focus","Research, education, experimentation","Production and industry use","use"],
+ ["Architecture","Modular. You chain components yourself","Pipeline-based. Components are integrated","use"],
+ ["Functionality","Very broad: many algorithms, corpora and lexical resources","Focused: efficient, accurate core NLP tasks","use"],
+ ["Ease of use","More manual steps (e.g. you supply POS tags to lemmatize accurately)","Streamlined, opinionated API","use"],
+ ["Speed","Depends on the task; individual functions are simple and light","Built for throughput on large volumes of text","use"],
+ ["Models and resources","Many corpora, grammars, WordNet, VADER sentiment","Pre-trained statistical pipelines per language","res"],
+ ["Strengths","Great for learning, linguistic exploration, comparing algorithms","Strong tokenization, NER and dependency parsing, clean <code>Doc</code> objects","use"],
+ ["Setup","Download datasets after install","Download a language model such as <code>en_core_web_sm</code>","res"],
+ ["Extensibility","Easy to swap algorithms","Custom pipeline components and extensions","use"]];
+ const tb=$("#cmp tbody");function r(f){tb.innerHTML=D.filter(d=>f==="all"||d[3]===f).map(d=>"<tr><td><strong>"+d[0]+"</strong></td><td>"+d[1]+"</td><td>"+d[2]+"</td></tr>").join("");}
+ tabs($("#cmp"),".tab",b=>r(b.dataset.f));r("all");
+})();
+
+/* sources */
+(function(){
+ const S=[
+ ["TXT · Support chat","Conversations between customers and agents. Loaded with built-in <code>open()</code>, stating <code>encoding=\"utf-8\"</code>.","Customer: Hi!!! My order #48213 arrived 45 minutes LATE and the milk was warm. Very disappointed :(\nAgent: We are really sorry about that. Please share a photo at https://freshcart.example/refund so we can process a refund of Rs. 120.\nCustomer: Thanks. I've already emailed priya.s@mail.example twice, nobody replied!\nAgent: Apologies for the delay. Our riders weren't able to reach you because of heavy rain on 12/10/2025."],
+ ["CSV · Customer feedback","Ratings and free-text reviews. Loaded with <code>pandas.read_csv</code>; the text sits in the <code>review</code> column, and each review becomes its own corpus row.","1001 | 5 | Fresh vegetables and super quick delivery!!! Loved the packaging.\n1002 | 2 | Delivery was late again. The rider was polite but the tomatoes were smashed.\n1003 | 1 | Terrible. Paid 499 rupees and the eggs were broken. Not ordering again!!\n1004 | 4 | Good prices, and the app works smoothly. Visit www.freshcart.example for offers.\n1005 | 3 | Okay service. Delivered 20 minutes late but the support team was helpful.\n1006 | 5 | The best grocery app in town: running offers, fresh fruits, and friendly riders."],
+ ["PDF · Operations report","Quarterly summary written by the ops team. Loaded with <code>pypdf</code>. Scanned PDFs are images and need OCR instead.","FreshCart Operations Report: Third Quarter\nDeliveries completed: 18,450. Average delivery time rose from 28 to 41 minutes during heavy rain weeks.\nCustomers complained mostly about late deliveries, damaged items, and slow refunds.\nThe operations team is hiring more riders and upgrading cold storage packaging for dairy and eggs."],
+ ["DOCX · Customer promise","Policy document written by the legal team. Loaded with <code>docx2txt</code>. Watch for the curly apostrophe in “We’re”.","FreshCart Customer Promise\nWe’re committed to fresh groceries, fair prices and honest answers.\nEvery order is delivered within 30 minutes, or the customer receives a 10% credit on the next order.\nRefunds for damaged items are processed within 3 business days.\nNeed help? Write to support@freshcart.example or visit www.freshcart.example/help."]];
+ const root=$("#sources"),tl=$(".tabs",root),pn=$(".srcpanel",root);
+ S.forEach(s=>{const b=document.createElement("button");b.className="tab";b.type="button";b.setAttribute("role","tab");b.textContent=s[0];tl.appendChild(b);
+  b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));pn.innerHTML="<p>"+s[1]+"</p><div class='mono'>"+esc(s[2])+"</div>";};});
+ $(".tab",tl).click();
+})();
+
+/* cleaning engine (mirrors the notebook) */
+const urlP=/https?:\/\/\S+|www\.\S+/g, emailP=/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g;
+const PUNCT=/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/g;
+function expand(t){t=t.replace(/’/g,"'").replace(/\bwon't\b/g,"will not").replace(/\bcan't\b/g,"can not").replace(/n't\b/g," not");return t.replace(/'(?:s|re|ve|ll|d|m)\b/g,"");}
+function basicClean(t,keep){t=t.toLowerCase().replace(urlP," ").replace(emailP," ");t=expand(t).replace(PUNCT," ");if(!keep)t=t.replace(/\d+/g," ");return t.replace(/\s+/g," ").trim();}
+
+const DEMO="Hi!!!   My order #48213 arrived 45 minutes LATE and the milk was warm.\nI’ve emailed priya.s@mail.example twice.   Details are at https://freshcart.example/refund,\nor www.freshcart.example/help.   The riders weren’t rude; they were stuck in heavy rain...\nRefund of Rs. 120 is still pending!!!";
+$("#demo-orig").textContent=DEMO;$("#run-orig").textContent=DEMO.replace(/\n/g," ");
+
+/* char diff */
+function diff(a,b){const n=a.length,m=b.length,w=m+1,L=new Uint16Array((n+1)*w);
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*w+j]=a[i]===b[j]?L[(i+1)*w+j+1]+1:Math.max(L[(i+1)*w+j],L[i*w+j+1]);
+ let i=0,j=0,A="",B="",ra=false,rb=false;
+ const o=(s,c,fl)=>{return s};
+ const outA=[],outB=[];
+ while(i<n||j<m){
+  if(i<n&&j<m&&a[i]===b[j]){outA.push([a[i],0]);outB.push([b[j],0]);i++;j++;}
+  else if(j<m&&(i===n||L[i*w+j+1]>=L[(i+1)*w+j])){outB.push([b[j],1]);j++;}
+  else{outA.push([a[i],1]);i++;}
+ }
+ const ser=(arr,tag)=>{let s="",on=false;arr.forEach(([c,f])=>{if(f&&!on){s+="<"+tag+">";on=true}if(!f&&on){s+="</"+(tag.split(" ")[0])+">";on=false}s+=esc(c)});if(on)s+="</"+tag.split(" ")[0]+">";return s;};
+ return [ser(outA,'del class="rm"'),ser(outB,'mark class="add"')];}
+
+/* stepper */
+(function(){
+ const s1=DEMO.toLowerCase(),s2=s1.replace(urlP," ").replace(emailP," "),s3=expand(s2),s4=s3.replace(PUNCT," "),s5=s4.replace(/\d+/g," "),s6=s5.replace(/\s+/g," ").trim();
+ const ST=[
+  ["Original","The raw complaint, as it arrives."],
+  ["1 · Lowercase","Makes “LATE”, “Late” and “late” the same word. Trade-off: “US” (country) and “us” (pronoun) become identical, and capitalised names stop helping entity recognition."],
+  ["2 · URLs &amp; emails","Links and emails are noise for word analysis and would leave fragments like “https” or “example”. Pattern: <code>https?://\\S+|www\\.\\S+</code> plus an email pattern."],
+  ["3 · Contractions","“weren’t” becomes “were not” so the negation survives; “I’ve” becomes “i”. The curly apostrophe is converted to a straight one first."],
+  ["4 · Punctuation","Each punctuation character is replaced with a space, so words stay separate. Extra spaces are cleaned up later."],
+  ["5 · Numbers","Order IDs and dates rarely help when counting topics. Trade-off: “45 minutes late” is more informative than “late”; keep numbers or use a <code>&lt;NUM&gt;</code> placeholder if the task needs them."],
+  ["6 · Whitespace","Collapse any run of whitespace into a single space and trim the ends."]];
+ const T=[DEMO,s1,s2,s3,s4,s5,s6];
+ const bx=$("#stepper .steps");
+ ST.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML=s[0];b.onclick=()=>go(i);bx.appendChild(b);});
+ function go(i){
+  $$("button",bx).forEach((b,k)=>{b.setAttribute("aria-current",k===i);b.classList.toggle("done",k<i);});
+  $("#step-info").innerHTML="<div class='callout tan'><p>"+ST[i][1]+"</p></div>";
+  if(i===0){$("#step-before").textContent="—";$("#step-after").textContent=T[0];}
+  else{const d=diff(T[i-1],T[i]);$("#step-before").innerHTML=d[0];$("#step-after").innerHTML=d[1];}
+  $("#step-len").textContent="Length: "+T[i].length+" characters"+(i===6?" (from "+DEMO.length+" originally)":"");
+ }
+ go(0);
+ /* order */
+ const wrong=DEMO.toLowerCase().replace(/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/g,"");
+ function ord(o){
+  if(o==="right"){$("#order-note").innerHTML="<strong>Correct order:</strong> the URL pattern still finds both links and the email, so they are removed cleanly.";$("#order-out").textContent=s6;}
+  else{$("#order-note").innerHTML="<strong>Wrong order:</strong> URLs found after punctuation removal: <strong>0</strong>. Without <code>://</code> and dots the pattern cannot match, so fragments survive (highlighted).";
+   $("#order-out").innerHTML=esc(wrong).replace(/(httpsfreshcartexamplerefund|wwwfreshcartexamplehelp|priyasmailexample)/g,"<mark>$1</mark>");}
+ }
+ tabs($("#order"),".tab",b=>ord(b.dataset.o));ord("right");
+})();
+
+/* regex explain */
+$$("#urlpat .regpart").forEach(p=>{const f=()=>{$("#regexplain").innerHTML="<p><code>"+esc(p.textContent)+"</code> — "+esc(p.dataset.t)+"</p>";};p.addEventListener("mouseenter",f);p.addEventListener("focus",f);});
+
+/* regex tester */
+(function(){
+ const P={url:/https?:\/\/\S+|www\.\S+/g,email:/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g,punct:/[^\w\s]/g,digits:/\d+/g,html:/<[^>]+>/g};
+ function run(){const t=$("#rx-in").value,re=P[$("#rx-pat").value];let out="",last=0,n=0,m;re.lastIndex=0;
+  while((m=re.exec(t))){if(m[0]==="")break;out+=esc(t.slice(last,m.index))+"<mark>"+esc(m[0])+"</mark>";last=m.index+m[0].length;n++;}
+  out+=esc(t.slice(last));$("#rx-out").innerHTML=out;$("#rx-count").textContent=n+" match"+(n===1?"":"es")+" found";}
+ $("#rx-in").addEventListener("input",run);$("#rx-pat").addEventListener("change",run);run();
+})();
+
+/* punctuation */
+(function(){const i=$("#pt-in");function r(){$("#pt-del").textContent=i.value.replace(PUNCT,"");$("#pt-sp").textContent=i.value.replace(PUNCT," ");}i.addEventListener("input",r);r();})();
+
+/* basic_clean runner */
+(function(){function r(){$("#bc-out").textContent=basicClean($("#bc-in").value,$("#bc-num").checked);}$("#bc-in").addEventListener("input",r);$("#bc-num").addEventListener("change",r);r();
+ $("#html-sol").textContent=basicClean("<p>Great <b>packaging</b>!<br>Will order again.</p>".replace(/<[^>]+>/g," "));})();
+
+/* collapse */
+(function(){
+ const chat="Customer: Hi!!! My order #48213 arrived 45 minutes LATE and the milk was warm. Very disappointed :(\nAgent: We are really sorry about that. Please share a photo at https://freshcart.example/refund so we can process a refund of Rs. 120.\nCustomer: Thanks. I've already emailed priya.s@mail.example twice, nobody replied!\nAgent: Apologies for the delay. Our riders weren't able to reach you because of heavy rain on 12/10/2025.";
+ function r(m){if(m==="raw"){$("#collapse-out").textContent=chat;$("#collapse-note").textContent="Punctuation and capitalization are intact, so sentence boundaries can be found.";}
+  else{$("#collapse-out").textContent=basicClean(chat);$("#collapse-note").textContent="Punctuation and capitalization are gone, and the sentence boundaries with them: the whole chat collapses into one giant sentence.";}}
+ tabs($("#collapse"),".tab",b=>r(b.dataset.c));r("raw");
+})();
+
+/* word tokens */
+(function(){
+ const T=["Riders","were","n't","late","!","Visit","https://freshcart.example/help","or","email","support@freshcart.example",".","Cost",":","$","5.99",".","Well","-","known","brands","like","Coca","-","Cola","also","deliver","."];
+ const H={none:[],url:[6,9],contr:[1,2],hyph:[16,17,18,21,22,23],price:[13,14]};
+ const N={none:"Each token is one chip.",url:"spaCy keeps the link and the email address each as a single token. NLTK breaks them apart at the punctuation.",contr:"Both libraries split “weren't” into were + n't.",hyph:"spaCy splits “Well-known” and “Coca-Cola” at the hyphen, giving the hyphen its own token. NLTK generally keeps a hyphenated compound like “Coca-Cola” as one token.",price:"The dollar sign and the number become separate tokens: $ and 5.99."};
+ const box=$("#wt-toks");
+ function r(h){box.innerHTML=T.map((t,i)=>"<span class='tok"+(H[h].includes(i)?" hl":"")+"'>"+esc(t)+"</span>").join("");$("#wt-note").textContent=N[h];}
+ tabs($("#wt"),".tab",b=>r(b.dataset.h));r("none");
+})();
+
+/* speed */
+(function(){
+ const I=[
+  ["NLTK <code>word_tokenize</code>","Splits text into word tokens and nothing else. Work done: tokenization only."],
+  ["spaCy tokenizer only (<code>nlp.make_doc</code>)","Builds a <code>Doc</code> of tokens without running any other pipeline component. Comparable work to NLTK's tokenizer on its own."],
+  ["spaCy full pipeline (<code>nlp(...)</code>)","Slower, because it is also tagging, parsing, finding entities and lemmatizing — the extra time buys you those annotations in a single pass."]];
+ const bs=$$("#speed .flow button");
+ function r(i){bs.forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("#speed-out").innerHTML="<p><strong>"+I[i][0]+"</strong><br>"+I[i][1]+"</p><p style='margin:0'>Before running the cell, predict which of the three will be slowest — then read the pattern, not the exact values.</p>";}
+ bs.forEach((b,i)=>b.onclick=()=>r(i));r(0);
+})();
+
+/* negation */
+(function(){
+ const words="the delivery was not on time and the eggs were not fresh".split(" ");
+ const STOP=new Set(["the","was","on","and","were","not"]);
+ function r(){const keep=$("#neg-keep").checked;
+  $("#neg-toks").innerHTML=words.map(w=>{const rm=STOP.has(w)&&!(keep&&w==="not");const isN=w==="not"&&keep;return "<span class='tok "+(rm?"dim":isN?"neg":"keep")+"'>"+w+"</span>";}).join("");
+  $("#neg-note").innerHTML=keep?"Negations preserved: <strong>delivery, not, time, eggs, not, fresh</strong> — the complaint is still a complaint.":"Default stop words: <strong>delivery, time, eggs, fresh</strong> — reads like praise. Struck-through tokens were removed.";}
+ $("#neg-keep").addEventListener("change",r);r();
+})();
+
+/* stems */
+(function(){
+ const W=[["delivery","deliveri",0],["delivered","deliv",0],["delivering","deliv",0],["deliveries","deliveri",0],["damaged","damag",0],["damaging","damag",0],["refunds","refund",1],["refunded","refund",1],["studies","studi",0],["better","better",1]];
+ $("#stemtab tbody").innerHTML=W.map(w=>"<tr><td>"+w[0]+"</td><td><code>"+w[1]+"</code></td><td>"+(w[2]?"Yes":"<strong>No</strong>")+"</td></tr>").join("");
+ const P={no:[["wnl.lemmatize(\"running\")","running"],["wnl.lemmatize(\"better\")","better"]],yes:[["wnl.lemmatize(\"running\", pos=wordnet.VERB)","run"],["wnl.lemmatize(\"better\", pos=wordnet.ADJ)","good"]]};
+ function r(k){$("#pos-body").innerHTML=P[k].map(x=>"<tr><td><code>"+esc(x[0])+"</code></td><td><code>"+x[1]+"</code></td></tr>").join("");}
+ tabs($("#pos"),".tab",b=>r(b.dataset.p));r("no");
+ const D=[["the","DET","the","the"],["riders","NOUN","rider","rider"],["ran","VERB","ran","run"],["through","ADP","through","through"],["heavy","ADJ","heavi","heavy"],["rain","NOUN","rain","rain"],["and","CCONJ","and","and"],["delivered","VERB","deliv","deliver"],["the","DET","the","the"],["damaged","VERB","damag","damage"],["boxes","NOUN","box","box"]];
+ $("#lem tbody").innerHTML=D.map(d=>"<tr><td>"+d[0]+"</td><td>"+d[1]+"</td><td><code>"+d[2]+"</code></td><td><code>"+d[3]+"</code></td></tr>").join("");
+ const box=$("#lem-toks");
+ D.forEach((d,i)=>{const b=document.createElement("button");b.type="button";b.className="tok";b.textContent=d[0];b.style.cursor="pointer";
+  b.onclick=()=>{$$(".tok",box).forEach(x=>x.classList.remove("hl"));b.classList.add("hl");
+   $("#lem-out").innerHTML="<p style='margin:0'><strong>“"+d[0]+"”</strong> — part of speech <code>"+d[1]+"</code>. Porter stem: <code>"+d[2]+"</code>"+(d[2]===d[0]?"":" (spelling-based chop)")+". spaCy lemma: <code>"+d[3]+"</code>"+(d[0]==="ran"?" — the stemmer cannot know “ran” is a past form of “run”; the lemmatizer can.":"")+"</p>";};
+  box.appendChild(b);});
+ $$(".tok",box)[2].click();
+})();
+
+/* pipeline */
+(function(){
+ const S=[
+  ["Load","Text from files into one corpus","Read TXT, CSV, PDF and DOCX into a single table with a <code>source</code> column."],
+  ["Clean","Lowercase, strip URLs &amp; emails, expand contractions, remove punctuation, numbers, extra spaces","This is <code>basic_clean</code>: the order of steps matters."],
+  ["Tokenize + lemmatize","With spaCy","Run the cleaned text through <code>nlp_light</code>; every token carries its lemma."],
+  ["Keep alphabetic tokens","Drop spaces and non-words","Tokens that are whitespace or not <code>is_alpha</code> are skipped."],
+  ["Remove stop words","Negations preserved, domain words added","Uses <code>final_stop_words</code>: NLTK ∪ spaCy, minus negations, plus domain words."],
+  ["Return tokens","A clean list of tokens","The same steps give the same result for anyone who runs them, now or six months later."]];
+ const fl=$("#pipe .flow");
+ S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+"<small>"+s[1]+"</small>";b.onclick=()=>go(i);fl.appendChild(b);});
+ function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("#pipe-out").innerHTML="<p style='margin:0'><strong>Step "+(i+1)+" — "+S[i][0]+".</strong> "+S[i][2]+"</p>";}
+ go(0);
+ /* run view */
+ const R=[["hi","hi",0],["my",0,1],["order",0,2],["arrived","arrive",0],["minutes","minute",0],["late","late",0],["and",0,1],["the",0,1],["milk","milk",0],["was",0,1],["warm","warm",0],["i",0,1],["emailed","email",0],["twice","twice",0],["details","detail",0],["are",0,1],["at",0,1],["or",0,1],["the",0,1],["riders","rider",0],["were",0,1],["not","not",0],["rude","rude",0],["they",0,1],["were",0,1],["stuck","stick",0],["in",0,1],["heavy","heavy",0],["rain","rain",0],["refund","refund",0],["of",0,1],["rs","rs",0],["is",0,1],["still",0,1],["pending","pende",0]];
+ function r(v){let h="";
+  if(v==="tok")h=R.map(x=>"<span class='tok'>"+x[0]+"</span>").join("");
+  else if(v==="stop")h=R.map(x=>"<span class='tok "+(x[1]?(x[0]==="not"?"neg":"keep"):"dim")+"'>"+x[0]+"</span>").join("");
+  else h=R.filter(x=>x[1]).map(x=>"<span class='tok "+(x[1]==="not"?"neg":"keep")+"'>"+x[1]+"</span>").join("");
+  $("#run-toks").innerHTML=h;
+  $("#run-note").innerHTML=v==="tok"?"35 tokens remain after cleaning; no punctuation, links or numbers are left.":v==="stop"?"Struck-through tokens are stop words (the domain word “order” is included). “not” is kept deliberately.":"Final output: verbs and plurals reduced to base forms. Lemmatizers are statistical, so a few results can look odd (for example “pending” → “pende” with this model); exact output may vary slightly by spaCy model version.";}
+ tabs($("#run"),".tab",b=>r(b.dataset.v));r("tok");
+})();
+
+/* scenarios */
+(function(){
+ const S=[["A university student comparing three stemming algorithms for a paper.","NLTK","It exposes several algorithms side by side."],["FreshCart's engineers processing every incoming support chat in real time.","spaCy","It is built for production throughput."],["A one-off notebook that needs VADER sentiment and spaCy lemmas.","Both","Each covers something the other does not."]];
+ $("#scen").innerHTML=S.map((s,i)=>"<div class='card' style='margin:0'><p><strong>"+(i+1)+".</strong> "+s[0]+"</p><details class='reveal'><summary>Reveal answer</summary><p style='margin:8px 0 0'><strong>"+s[1]+"</strong> — "+s[2]+"</p></details></div>").join("");
+})();
+})();
+</script>
+</body>
+</html>

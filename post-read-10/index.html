@@ -1,0 +1,625 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NLP: Lost in Translation No More</title><style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:flex;align-items:center;justify-content:center;font:700 12px var(--sans);color:#fff;min-width:0;overflow:hidden}
+.pnode{cursor:pointer}.pnode rect,.pnode ellipse{fill:var(--surface);stroke:var(--orange);stroke-width:2}
+.pnode.sel rect,.pnode.sel ellipse{fill:var(--orange)}.pnode.sel text{fill:#fff}
+code{overflow-wrap:anywhere}.big{font:700 28px var(--serif);color:var(--orange)}
+.cardrev{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.cardrev b{display:inline-block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+
+code{overflow-wrap:anywhere}
+.hm{border-collapse:collapse;width:100%}.hm td,.hm th{padding:6px 8px;text-align:center;font:13px var(--mono);border:1px solid var(--line)}.hm th{background:var(--orange-wash);font-weight:700}.hm th.rw{text-align:left;cursor:pointer}
+.hm th.rw[aria-pressed=true],.hm th.rw:hover{background:var(--orange);color:#fff}
+.rng{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rng input[type=range]{flex:1;min-width:160px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--orange-wash);border:1px solid var(--line);font:700 12px var(--sans);margin:2px}
+.hit{border-left:4px solid var(--orange);background:#fff;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+.hit small{display:block;color:var(--muted);font-family:var(--mono)}
+svg text{font-family:var(--sans)}
+
+.ent{padding:1px 6px;border-radius:6px;border-bottom:3px solid;font-weight:600;white-space:nowrap}
+.ent small{font:700 10px var(--sans);margin-left:5px;letter-spacing:.04em;opacity:.85}
+.e-DRUG{background:#F4D7BF;border-color:#B84A12}.e-DIS{background:#DDE3CC;border-color:#4E5B3A}.e-SYM{background:#F5E1AE;border-color:#B07A12}
+select{font:inherit;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+.pnode text{pointer-events:none}
+</style></head><body><a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 10</div>
+ <h1>Lost in Translation No More - Seq2Seq and Neural Machine Translation with Attention</h1>
+ <p>See how machine translation moved from hand-written rules to statistical phrase tables to neural encoder-decoders, and why attention became essential.</p>
+ <div class="chips"><span>Seq2Seq</span><span>RBMT · SMT · NMT</span><span>Encoder-decoder</span><span>Teacher forcing</span><span>BLEU</span><span>Information bottleneck</span><span>Bahdanau attention</span><span>Alignment heatmaps</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#story">Story</a></li><li><a href="#s1">1 · Seq2Seq</a></li><li><a href="#s2">2 · Corpus</a></li><li><a href="#s3">3 · RBMT, SMT, NMT</a></li><li><a href="#s4">4 · Encoder-decoder</a></li><li><a href="#s5">5 · Evaluation</a></li><li><a href="#s6">6 · Limitations</a></li><li><a href="#s7">7 · Attention</a></li><li><a href="#s8">8 · Heatmaps</a></li><li><a href="#s9">9 · Still missing</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+<section class="sec" id="story"><div class="story"><span class="num">The story · HomeEcho</span>
+ <p>HomeEcho is a smart-home startup whose voice assistant works like Amazon Alexa: people say “turn on the red light in the kitchen” and the lights obey. HomeEcho is launching in France and Quebec. Every command, every reply and every help message now has to exist in French, and the product team cannot hire translators for every new feature, every week.</p>
+ <p style="margin:0">They need a machine translation system for short voice commands such as “turn on the blue lamp in the bedroom”, “what is the weather in Paris tomorrow” and “please call mom and add milk to my shopping list”.</p></div>
+ <div class="callout tan"><strong class="k">About the numbers on this page</strong><p>Every model on this page was re-trained with the class code (TensorFlow 2.21, Keras 3.15, seed 42), and all charts use that re-run. The corpus, vocabulary sizes, parameter counts, IBM Model 1 probabilities, phrase table, SMT output and the gradient table match the class notebook's printed output. The plain encoder-decoder scored BLEU 0.954 and exact match 0.882 in the class notebook; this re-run gives 0.928 and 0.841 (neural training varies slightly between libraries and machines). The attention model reaches a perfect score on this templated corpus, which is much easier than real text.</p></div></section>
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>Language translation and Seq2Seq</h2>
+ <p>Translation is a real language problem, not a lookup. The French for “the red light” is “la lumière rouge”: the colour moves after the noun, and “la” must agree with the gender of “lumière”. “Please” at the start of an English sentence becomes “s&#39;il te plaît” at the end of the French one. And the sentence the model produces has a different length from the one it reads.</p>
+ <div class="card" id="sq"><div class="ctitle">Different lengths in, different lengths out · pick an example</div><div class="tabs" role="group" aria-label="Example" id="sq-t"></div><svg id="sq-svg" viewBox="0 0 720 210" style="width:100%;height:auto" role="img" aria-label="Seq2Seq: English words go into an encoder, which passes a meaning vector to a decoder that writes French words"></svg><p id="sq-o" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>A <strong>sequence-to-sequence (Seq2Seq)</strong> model reads a whole input sequence and produces a whole output sequence whose length may be different.</p>
+ <div class="tw"><table><thead><tr><th>Task</th><th>Input sequence</th><th>Output sequence</th></tr></thead><tbody><tr><td>Machine translation</td><td>English sentence</td><td>French sentence</td></tr><tr><td>Summarization</td><td>Long article</td><td>Short summary</td></tr><tr><td>Chatbot / voice assistant</td><td>User utterance</td><td>Reply</td></tr><tr><td>Speech recognition</td><td>Audio frames</td><td>Text</td></tr><tr><td>Code generation</td><td>Instruction</td><td>Program</td></tr></tbody></table></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🎧</span><div><strong>Analogy.</strong> A conference interpreter listens to a speaker, forms an understanding of what was said, and then produces the same message in another language, word by word, in the new language&#39;s own word order. Seq2Seq is that interpreter in code.</div></div>
+ <h3>Types of machine translation</h3>
+ <div class="card" id="ty"><div class="tabs" role="group" aria-label="Way of classifying" id="ty-t"></div><div id="ty-o" aria-live="polite"></div></div>
+ <p>Common applications: voice assistants, subtitles, customer-support chat, e-commerce product listings, travel apps, document and website localisation.</p>
+</section>
+<section class="sec" id="s2"><span class="num">Section 2</span><h2>A parallel corpus for HomeEcho</h2>
+ <p>Machine translation learns from a <strong>parallel corpus</strong>: a list of sentence pairs, where each English sentence is paired with its French translation. Real systems use millions of pairs from translated websites and subtitles. The notebook generates HomeEcho-style voice commands from templates, so it is self-contained and every French sentence is grammatically correct. The templates deliberately include the hard parts of English-French translation: adjectives that move after the noun, gender agreement, words that map one-to-many, and “please” jumping to the end.</p>
+ <div class="card" id="co"><div class="ctitle">Planted translation challenges · click a challenge</div><div class="tabs" role="group" aria-label="Challenge" id="co-t"></div><p id="co-o" aria-live="polite" style="font-size:18px;margin:10px 0 0"></p></div>
+ <p>Each utterance is 1 to 3 commands joined by “and”, sometimes with “please” at the start. After removing duplicate pairs (so the same sentence cannot be in both training and test data) the corpus has <strong id="co-n"></strong> unique pairs.</p>
+ <div class="card" id="cs"><div class="ctitle">Sample pairs from the corpus</div><div class="tw"><table><thead><tr><th>English</th><th>French</th></tr></thead><tbody id="cs-b"></tbody></table></div></div>
+ <h3>Sentence lengths</h3>
+ <p>Tokenization uses a small regular expression (lowercase, keep French accents, apostrophes and hyphens, so “s&#39;il” and “fait-il” stay one token). French sentences are usually a little longer than their English source, and lengths range from two-word commands to long utterances with three commands. That spread will matter later.</p>
+ <div class="card" id="ln"><div class="ctitle">Sentence length histogram (pairs per length bin)</div><div class="tabs" role="group" aria-label="Language" id="ln-t"></div><div class="bars" id="ln-b"></div><p id="ln-o" style="margin:8px 0 0"></p></div>
+ <h3>Vocabulary, splitting and padding</h3>
+ <p>A neural network needs numbers, so every word gets an integer id. Four special tokens are reserved:</p>
+ <div class="tw"><table><thead><tr><th>Token</th><th>Id</th><th>Purpose</th></tr></thead><tbody><tr><td class="mono">&lt;pad&gt;</td><td>0</td><td>Fills short sentences up to a common length</td></tr><tr><td class="mono">&lt;unk&gt;</td><td>1</td><td>Any word not seen in training</td></tr><tr><td class="mono">&lt;sos&gt;</td><td>2</td><td>“Start of sentence”: the first input the decoder receives</td></tr><tr><td class="mono">&lt;eos&gt;</td><td>3</td><td>“End of sentence”: the decoder produces it to say it has finished</td></tr></tbody></table></div>
+ <p>The pairs are split into train / validation / test, and two vocabularies (one per language) are built from the <strong>training pairs only</strong>.</p>
+ <div class="grid g2" id="sp"></div>
+ <div class="card" id="sh"><div class="ctitle">The one-position shift · drag to move through the sentence</div>
+  <p class="mono" id="sh-en" style="margin:0 0 6px"></p><div class="rng"><label for="sh-r">Position <strong id="sh-v"></strong></label><input id="sh-r" type="range" min="0" max="8" step="1" value="0"></div>
+  <div class="tw"><table class="mono"><thead><tr><th>Position</th><th>Decoder input (shifted right)</th><th>Decoder target</th></tr></thead><tbody id="sh-b"></tbody></table></div><p id="sh-o" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>Look closely at the French side: the decoder input is the French sentence shifted right by one position and starting with <span class="mono">&lt;sos&gt;</span>, and the decoder target is the same sentence followed by <span class="mono">&lt;eos&gt;</span>. At every position the decoder is asked: “given the words so far, what is the next word?”. This one-position shift is the single most important detail of sequence-to-sequence training.</p>
+ <details class="code"><summary>Show the corpus-building and encoding code</summary><pre><code>def make_utterance(rng):
+    &quot;&quot;&quot;1 to 3 commands joined by &#x27;and&#x27;, sometimes with &#x27;please&#x27; at the start.&quot;&quot;&quot;
+    r = rng.random(); k = 1 if r &lt; 0.62 else (2 if r &lt; 0.92 else 3)
+    parts = [one_command(rng) for _ in range(k)]
+    en = &quot; and &quot;.join(p[0] for p in parts); fr = &quot; et &quot;.join(p[1] for p in parts)
+    if rng.random() &lt; 0.3:
+        en = &quot;please &quot; + en                 # English: first word
+        fr = fr + &quot; s&#x27;il te plaît&quot;          # French: last words
+    return en, fr
+
+def encode_target(texts):
+    seqs = [[tgt_vocab.get(w, 1) for w in tokenize(s)] for s in texts]
+    decoder_in  = keras.utils.pad_sequences([[2] + q for q in seqs], maxlen=MAX_TGT, padding=&quot;post&quot;)  # &lt;sos&gt; w1 w2 ...
+    decoder_out = keras.utils.pad_sequences([q + [3] for q in seqs], maxlen=MAX_TGT, padding=&quot;post&quot;)  # w1 w2 ... &lt;eos&gt;
+    return decoder_in, decoder_out</code></pre></details>
+</section>
+<section class="sec" id="s3"><span class="num">Section 3</span><h2>RBMT, SMT and NMT</h2>
+ <p>Machine translation has gone through three generations. The class builds a small working example of each so the differences are not just words on a slide.</p>
+ <div class="card" id="er"><div class="ctitle">Three eras · click one</div><div class="tabs" role="group" aria-label="Era" id="er-t"></div><div id="er-o" aria-live="polite"></div></div>
+ <h3>Rule-Based Machine Translation (RBMT)</h3>
+ <p>Linguists write down (1) a bilingual dictionary and (2) rules for grammar and word order, and the system applies them.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📖</span><div><strong>Analogy.</strong> A tourist with a phrasebook and a grammar cheat sheet. It works for the sentences the cheat sheet foresaw and falls apart on everything else.</div></div>
+ <p>The mini-RBMT has a dictionary, three rules for device commands, and a word-for-word fallback:</p>
+ <ul><li><strong>Article rule:</strong> choose “le” or “la” from the gender of the noun.</li><li><strong>Adjective rule:</strong> move the colour after the noun and give it the right gender form.</li><li><strong>Phrase rule:</strong> “turn on” becomes the single verb “allume”; “turn off” becomes “éteins”.</li></ul>
+ <div class="card" id="rb"><div class="ctitle">RBMT output · pick a sentence</div><div class="tabs" role="group" aria-label="Sentence" id="rb-t"></div><div id="rb-o" aria-live="polite"></div></div>
+ <p>On device commands the rules give correct French. On everything else the system falls back to word-for-word substitution and the output is not French. To fix those we would have to write more rules, and then more rules for the exceptions of those rules. Rules are expensive to write and maintain, do not scale to a whole language, conflict with each other, and cannot handle ambiguity.</p>
+ <details class="code"><summary>Show the RBMT code</summary><pre><code>def rbmt_translate(sentence):
+    w = tokenize(sentence); out = []; i = 0
+    while i &lt; len(w):
+        if w[i:i + 2] == [&quot;turn&quot;, &quot;on&quot;]:  out.append(&quot;allume&quot;); i += 2; continue      # phrase rule
+        if w[i:i + 2] == [&quot;turn&quot;, &quot;off&quot;]: out.append(&quot;éteins&quot;); i += 2; continue
+        if w[i] == &quot;the&quot;:                                                              # article + adjective rules
+            j = i + 1; colour = None
+            if j &lt; len(w) and w[j] in COLORS: colour = w[j]; j += 1
+            noun = &quot;living room&quot; if w[j:j + 2] == [&quot;living&quot;, &quot;room&quot;] else (w[j] if j &lt; len(w) else None)
+            if noun in RB_NOUNS:
+                fr, gender = RB_NOUNS[noun]; out += [article(gender), fr]
+                if colour: out.append(COLORS[colour][0 if gender == &quot;m&quot; else 1])
+                i = j + len(noun.split()); continue
+        out.append(RB_WORDS.get(w[i], w[i])); i += 1                                   # word-for-word fallback
+    return out</code></pre></details>
+ <h3>Statistical Machine Translation (SMT)</h3>
+ <p>Instead of writing rules, learn translation knowledge by counting in a bilingual corpus. The classic formulation uses Bayes&#39; rule (the “noisy channel”): to translate English <em>e</em> into French <em>f</em>, look for the French sentence that maximises</p>
+ <div class="mono" style="font-size:18px;text-align:center;margin:10px 0">f̂ = argmax<sub>f</sub> P(e | f) · P(f)</div>
+ <div class="analogy"><span class="ic" aria-hidden="true">📚</span><div><strong>Analogy.</strong> A translator who has read ten thousand translated documents. For each phrase they remember how it was usually translated (the phrase table), and they pick between candidates by asking “which one sounds like proper French?” (the language model).</div></div>
+ <div class="card" id="sm"><div class="ctitle">The SMT pipeline · click a component</div><svg id="sm-svg" viewBox="0 0 720 250" style="width:100%;height:auto" role="group" aria-label="SMT pipeline"></svg><div id="sm-o" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <h4>Translation model: IBM Model 1 with EM</h4>
+ <p>Word translation probabilities come from IBM Model 1, which uses the Expectation-Maximisation (EM) algorithm: guess which words are translations of each other, count, re-estimate, repeat. A <span class="mono">&lt;null&gt;</span> source word absorbs target words with no counterpart.</p>
+ <div class="card" id="ib"><div class="ctitle">Learned P(French word | English word) · pick an English word</div><div class="tabs" role="group" aria-label="English word" id="ib-t"></div><div class="bars" id="ib-b"></div><p style="margin:8px 0 0">Starting from nothing but sentence pairs, EM discovered the right word pairs; nobody wrote them. Some probability leaks onto frequent French words such as “la” and “dans” because they co-occur with everything, a known weakness of word-level models.</p></div>
+ <h4>Phrase pairs</h4>
+ <p>Words are aligned in both directions, the links both directions agree on are kept, and every phrase pair consistent with those links is extracted. This is how a phrase table captures reordering inside a phrase, such as “red light” → “lumière rouge”. The table kept <strong id="pt-n"></strong> phrase pairs.</p>
+ <div class="card" id="pt"><div class="ctitle">Top phrase-table entries · pick an English phrase</div><div class="tabs" role="group" aria-label="Phrase" id="pt-t"></div><div class="bars" id="pt-b"></div><p style="margin:8px 0 0">Several candidates exist for each English phrase because a phrase can be extended with neighbouring unaligned French words. Choosing between them is the job of the language model and the decoder.</p></div>
+ <h4>Language model and decoder</h4>
+ <p>A bigram language model with add-0.1 smoothing scores how fluent a French word sequence is. After “allume”, the word “la” has probability <strong id="lm-a"></strong>, while “rouge” has only <strong id="lm-b"></strong>. The decoder covers the English sentence left to right, scoring phrase probability plus language-model score.</p>
+ <div class="card" id="sd"><div class="ctitle">SMT output · pick a sentence</div><div class="tabs" role="group" aria-label="Sentence" id="sd-t"></div><div id="sd-o" aria-live="polite"></div></div>
+ <p>The outputs are usually good French, including the plain question “quel temps fait-il à Paris demain”, which the rule-based system could not do. Two built-in limits: the decoder is <strong>monotone</strong> (it never jumps, so any reordering must fit inside a single phrase), and the language model only sees one previous word, so it cannot enforce agreement over a long distance. Real SMT systems added reordering models, longer n-gram language models and many hand-designed features, which made them complex pipelines of separately trained parts.</p>
+ <details class="code"><summary>Show the IBM Model 1 and SMT decoder code</summary><pre><code>def ibm_model1(src_sents, tgt_sents, iterations=5):
+    &quot;&quot;&quot;Estimate t(target word | source word) with EM. A &lt;null&gt; source word absorbs target words with no counterpart.&quot;&quot;&quot;
+    srcs = [[&quot;&lt;null&gt;&quot;] + s for s in src_sents]
+    tgt_vocab_size = len({w for s in tgt_sents for w in s})
+    t = collections.defaultdict(lambda: 1.0 / tgt_vocab_size)
+    for _ in range(iterations):
+        counts = collections.defaultdict(float); totals = collections.defaultdict(float)
+        for s, f in zip(srcs, tgt_sents):
+            for fw in f:
+                z = sum(t[(fw, ew)] for ew in s)                       # normaliser for this target word
+                for ew in s:
+                    p = t[(fw, ew)] / z; counts[(fw, ew)] += p; totals[ew] += p
+        t = collections.defaultdict(float, {k: v / totals[k[1]] for k, v in counts.items()})
+    return t
+
+def lm_logprob(prev, word):
+    &quot;&quot;&quot;Bigram language model with add-0.1 smoothing: log P(word | previous word).&quot;&quot;&quot;
+    return math.log((bigrams[(prev, word)] + 0.1) / (unigrams[prev] + 0.1 * LM_VOCAB))</code></pre></details>
+ <h3>Neural Machine Translation (NMT)</h3>
+ <p>Replace the whole pipeline with one neural network trained end to end. An encoder reads the source sentence, a decoder writes the target sentence, and all parameters are learned together by gradient descent from the sentence pairs.</p>
+ <div class="card" id="cm"><div class="ctitle">Comparison of the three approaches · pick a row</div><div class="tabs" role="group" aria-label="Criterion" id="cm-t"></div><div id="cm-o" aria-live="polite"></div></div>
+ <div class="quiz" data-q="Quiz 1. In a statistical machine translation system, what is the job of the target-language model?" data-a="2" data-opts='["It aligns every source word to a target word using the bilingual sentence pairs", "It stores the list of all valid translations for each source phrase it has seen", "It scores how fluent a candidate sentence is in the target language", "It decides which grammar rules to apply to the source sentence before translating"]' data-e="The language model is trained on target-language text only and scores how natural a candidate word sequence is, which lets the decoder prefer “allume la lumière” over an ungrammatical string. Alignment and the list of translations belong to the translation model and phrase table (A, B), and applying grammar rules describes rule-based systems, not SMT (D)."></div>
+</section>
+<section class="sec" id="s4"><span class="num">Section 4</span><h2>Encoder-decoder architecture</h2>
+ <p>An NMT model has three parts. Click a part to see what it does in our model.</p>
+ <div class="card" id="ar"><svg id="ar-svg" viewBox="0 0 720 230" style="width:100%;height:auto" role="group" aria-label="Encoder, context vector and decoder diagram"></svg><div id="ar-o" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">✉️</span><div><strong>Analogy.</strong> A relay of messages. The encoder listens to the whole English sentence and writes a single note (the context vector). The note is handed to the decoder, who has never heard the English and must write the French sentence from the note alone. Keep that picture in mind: it is both the strength and the weakness of this architecture.</div></div>
+ <p><strong>Word embeddings and vocabulary.</strong> Each word id is turned into a dense vector by an embedding layer, one table per language. The decoder&#39;s last layer is a softmax over the French vocabulary: a probability for every French word being next.</p>
+ <h3>RNN, LSTM or GRU?</h3>
+ <div class="card" id="rn"><div class="tabs" role="group" aria-label="Cell" id="rn-t"></div><div id="rn-o" aria-live="polite"></div></div>
+ <p>The class uses an LSTM. For a batch of 2 sentences of 7 words with 16-dimensional embeddings, an <span class="mono">LSTM(8)</span> returns an output of shape (2, 8) plus two states h (2, 8) and c (2, 8), while a <span class="mono">GRU(8)</span> returns an output (2, 8) plus one state h (2, 8). Either way the size of the context does not depend on how long the sentence was: whether the English sentence has 3 words or 29, the decoder receives the same small vector.</p>
+ <h3>Autoregressive decoding and teacher forcing</h3>
+ <p>The decoder produces the target one word at a time, and each word it produces is fed back as the input for the next step. <span class="mono">&lt;sos&gt;</span> and the context vector go in, the model outputs a probability for every French word, the most likely one (“allume”) is picked, then “allume” and the new hidden state go in to pick “la”, and so on until the model outputs <span class="mono">&lt;eos&gt;</span>.</p>
+ <p>During training the decoder instead receives the <strong>correct</strong> previous French word at every step (the shifted decoder input). This is <strong>teacher forcing</strong>: it lets every position be trained in parallel and keeps early mistakes from derailing learning. At inference time there is no reference sentence, so the decoder must consume its own previous outputs.</p>
+ <div class="card" id="ad"><div class="ctitle">Step through the decoder · “turn on the red light in the kitchen”</div><div class="tabs" role="group" aria-label="Mode" id="ad-t"></div><div class="rng"><label for="ad-r">Decoding step <strong id="ad-v"></strong></label><input id="ad-r" type="range" min="0" max="8" step="1" value="0"></div><div id="ad-o" aria-live="polite"></div></div>
+ <p>The build function creates one training model and two inference models that reuse the same layers: an encoder model and a one-step decoder model. The encoder LSTM throws away its per-word outputs and keeps only its final states h and c, which initialise the decoder LSTM. <span class="mono">mask_zero=True</span> makes both LSTMs skip padding. The model has <strong id="ar-p"></strong> parameters.</p>
+ <details class="code"><summary>Show the plain Seq2Seq model code</summary><pre><code>EMB_DIM, HIDDEN = 64, 96
+
+def build_plain_seq2seq():
+    src_in = keras.Input((MAX_SRC,), dtype=&quot;int32&quot;); dec_in = keras.Input((MAX_TGT,), dtype=&quot;int32&quot;)
+    src_embed = layers.Embedding(len(src_vocab), EMB_DIM, mask_zero=True, name=&quot;src_embedding&quot;)
+    tgt_embed = layers.Embedding(len(tgt_vocab), EMB_DIM, mask_zero=True, name=&quot;tgt_embedding&quot;)
+    encoder = layers.LSTM(HIDDEN, return_state=True, name=&quot;encoder_lstm&quot;)
+    decoder = layers.LSTM(HIDDEN, return_sequences=True, return_state=True, name=&quot;decoder_lstm&quot;)
+    mix = layers.Dense(HIDDEN, activation=&quot;tanh&quot;, name=&quot;mix&quot;); out_layer = layers.Dense(len(tgt_vocab), activation=&quot;softmax&quot;, name=&quot;word_probs&quot;)
+
+    _, h, c = encoder(src_embed(src_in))                                   # context vector = final (h, c)
+    dec_seq, _, _ = decoder(tgt_embed(dec_in), initial_state=[h, c])       # teacher forcing: whole target at once
+    train_model = keras.Model([src_in, dec_in], out_layer(mix(dec_seq)))
+    train_model.compile(optimizer=&quot;adam&quot;, loss=&quot;sparse_categorical_crossentropy&quot;, weighted_metrics=[&quot;accuracy&quot;])
+
+    encoder_model = keras.Model(src_in, [h, c])                            # inference: encode once
+    tok_in = keras.Input((1,), dtype=&quot;int32&quot;); h_in = keras.Input((HIDDEN,)); c_in = keras.Input((HIDDEN,))
+    d, h2, c2 = decoder(tgt_embed(tok_in), initial_state=[h_in, c_in])     # inference: one decoder step
+    step_model = keras.Model([tok_in, h_in, c_in], [out_layer(mix(d)), h2, c2])
+    return train_model, encoder_model, step_model</code></pre></details><details class="code"><summary>Show the training and greedy-decoding code</summary><pre><code>def fit_model(model, epochs=30, batch_size=64):
+    weights = lambda split: (DEC_OUT[masks[split]] != 0).astype(&quot;float32&quot;)           # do not count padding in the loss
+    stop = keras.callbacks.EarlyStopping(monitor=&quot;val_loss&quot;, patience=4, restore_best_weights=True)
+    return model.fit([SRC[masks[&quot;train&quot;]], DEC_IN[masks[&quot;train&quot;]]], DEC_OUT[masks[&quot;train&quot;]], sample_weight=weights(&quot;train&quot;),
+                     validation_data=([SRC[masks[&quot;val&quot;]], DEC_IN[masks[&quot;val&quot;]]], DEC_OUT[masks[&quot;val&quot;]], weights(&quot;val&quot;)),
+                     epochs=epochs, batch_size=batch_size, callbacks=[stop], verbose=0)
+
+def decode_batch(encoder_model, step_model, src_ids, use_attention=False):
+    &quot;&quot;&quot;Greedy autoregressive decoding for a batch of source sentences.&quot;&quot;&quot;
+    n = len(src_ids); tok = np.full((n, 1), 2, dtype=&quot;int32&quot;); words = []; alphas = []        # start with &lt;sos&gt;
+    if use_attention:
+        enc_out = encoder_model(src_ids, training=False).numpy()                              # all encoder states
+        h = np.zeros((n, HIDDEN), dtype=&quot;float32&quot;); c = np.zeros((n, HIDDEN), dtype=&quot;float32&quot;)
+    else:
+        h, c = [x.numpy() for x in encoder_model(src_ids, training=False)]
+    for _ in range(MAX_TGT):
+        if use_attention:
+            probs, h, c, alpha = [x.numpy() for x in step_model([tok, enc_out, src_ids, h, c], training=False)]
+            alphas.append(alpha[:, 0, :])
+        else:
+            probs, h, c = [x.numpy() for x in step_model([tok, h, c], training=False)]
+        tok = probs[:, 0, :].argmax(-1)[:, None].astype(&quot;int32&quot;)                              # most likely next word
+        words.append(tok[:, 0])
+    ...                                                                                       # cut each row at &lt;eos&gt;</code></pre></details>
+ <p>Training uses early stopping on validation loss. The <span class="mono">sample_weight</span> argument is zero at padding positions, so the loss only counts real words and <span class="mono">&lt;eos&gt;</span>; without it the model would be rewarded for predicting padding, which is easy, and the numbers would look better than they are. The decoding loop is autoregressive greedy decoding: start from <span class="mono">&lt;sos&gt;</span>, take the most likely word, feed it back, stop at <span class="mono">&lt;eos&gt;</span>. All sentences in a batch are decoded at once.</p>
+ <div class="card" id="pe"><div class="ctitle">Plain encoder-decoder translations</div><div class="tw"><table><thead><tr><th>English</th><th>French (model output)</th></tr></thead><tbody id="pe-b"></tbody></table></div><p style="margin:8px 0 0">The model produces complete French sentences, including moving “please” to the end and swapping the colour after the noun.</p></div>
+ <div class="card" id="tc"><div class="ctitle">Validation loss per epoch (log scale) · both models</div><svg id="tc-svg" viewBox="0 0 700 260" style="width:100%;height:auto" role="img" aria-label="Validation loss per epoch for the plain and attention models, log scale"></svg><p id="tc-o" style="margin:6px 0 0"></p></div>
+ <div class="quiz" data-q="Quiz 2. During inference, what does the decoder receive as input at every step after the first one?" data-a="0" data-opts='["The word it generated at the previous step together with its updated recurrent state", "The full correct French sentence taken from the test set, just like during training", "The English source sentence again, together with a freshly drawn random vector", "Only the context vector, because earlier words are already stored inside it"]' data-e="Decoding is autoregressive: the word produced at step t−1 is fed back as the input at step t, along with the updated hidden state. Feeding the correct sentence is teacher forcing, which is used only in training and is impossible at inference because the reference does not exist (B). The source is consumed once by the encoder (C), and the decoder needs its own previous words as input, not only the context vector (D)."></div>
+ <div class="card"><div class="ctitle">AI task 1 · Beam search instead of greedy search</div><p><strong>The problem.</strong> Greedy decoding commits to the most likely word at every step and can never take it back. Beam search keeps the best <em>k</em> partial translations at every step and picks the best complete one at the end.</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“I have a Keras one-step decoder model <span class='mono'>plain_step</span> that takes [token, h, c] of shapes (1,1), (1,96), (1,96) and returns [probabilities, h, c], and an encoder_model that returns [h, c] for a source sentence. Token id 2 is &lt;sos&gt; and id 3 is &lt;eos&gt;. Write a <span class='mono'>beam_search(src_ids, beam_width)</span> function that returns the best token sequence by total log probability. Explain how you keep track of the hidden states for each beam.”</td></tr><tr><th>Verify, do not trust</th><td>With <span class='mono'>beam_width=1</span> the result must equal the greedy output for at least 50 test sentences; with a larger width the total log probability of the chosen sequence must be greater than or equal to the greedy one. Check what happens for beams that have already produced &lt;eos&gt;.</td></tr><tr><th>Integrate</th><td>Compute the BLEU score of the test set with beam width 3 using the evaluation code in the next section and compare it with greedy decoding.</td></tr><tr><th>Reflection</th><td>Why is a beam wider than about ten rarely worth its extra cost in translation?</td></tr></tbody></table></div></div>
+</section>
+<section class="sec" id="s5"><span class="num">Section 5</span><h2>Measuring translation quality</h2>
+ <ul><li><strong>Exact match</strong>: the fraction of test sentences where the translation is word-for-word identical to the reference.</li><li><strong>BLEU</strong>: counts how many 1-, 2-, 3- and 4-word sequences of the output also appear in the reference, with a penalty for outputs that are too short. It runs from 0 to 1 (often written 0 to 100); higher is better, and it gives partial credit where exact match gives none.</li></ul>
+ <p>Exact match is strict: a single wrong word makes the whole sentence wrong, so it is lower than BLEU. All systems are scored on the same <strong id="rs-n"></strong> unseen test sentences.</p>
+ <div class="card" id="rs"><div class="ctitle">Four generations on the same test sentences · pick a metric</div><div class="tabs" role="group" aria-label="Metric" id="rs-t"></div><div class="bars" id="rs-b"></div><p id="rs-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>The rule-based system is far behind because rules were written for only one kind of command. The statistical system does much better because the phrase table learned all six command types from data. The neural model, given no rules and no phrase table, beats the statistical system, and it is one model trained end to end instead of three separately built parts. Adding attention (Section 7) goes further still.</p>
+ <h3>Accuracy by sentence length</h3>
+ <p>Splitting the test set by source length shows what an average hides: short voice commands are translated almost perfectly, but accuracy drops as sentences get longer, and the longest utterances (three commands in one breath) are the weakest by a wide margin. The model is excellent exactly where the task is easy.</p>
+ <div class="card" id="bl"><div class="ctitle">Exact match by source length · toggle the models</div><div class="tabs" role="group" aria-label="Model" id="bl-t"></div><div id="bl-svg-w"></div><p id="bl-o" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <details class="code"><summary>Show the scoring code</summary><pre><code>smooth = SmoothingFunction().method1
+test_df = df[masks[&quot;test&quot;]].copy()
+references = [[tokenize(s)] for s in test_df.fr]
+
+def score(hypotheses):
+    return {&quot;BLEU&quot;: round(corpus_bleu(references, hypotheses, smoothing_function=smooth), 3),
+            &quot;exact match&quot;: round(float(np.mean([h == r[0] for h, r in zip(hypotheses, references)])), 3)}
+
+BUCKETS = [0, 8, 14, 20, 30]
+BUCKET_NAMES = [&quot;1-8&quot;, &quot;9-14&quot;, &quot;15-20&quot;, &quot;21-29&quot;]
+test_df[&quot;bucket&quot;] = pd.cut(test_df.en_len, BUCKETS, labels=BUCKET_NAMES)</code></pre></details>
+</section>
+<section class="sec" id="s6"><span class="num">Section 6</span><h2>Limitations of RNN-based NMT</h2>
+ <h3>6a. The information bottleneck</h3>
+ <p>The decoder sees only the context vector. Whatever fits into those two vectors is everything it will ever know about the English sentence.</p>
+ <div class="card" id="bn"><div class="ctitle">Source numbers vs context numbers · slide the sentence length</div><div class="rng"><label for="bn-r">Source length: <strong id="bn-v"></strong> words</label><input id="bn-r" type="range" min="3" max="29" step="1" value="27"></div><div class="bars" id="bn-b"></div><p id="bn-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>The same fixed-size vector must summarise a three-word command and a twenty-nine-word utterance. For short sentences this is enough; for long ones information is lost, and the words at the beginning are the first to fade as later words overwrite the memory. That matches the length plot above.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📝</span><div><strong>Analogy.</strong> Summarise a whole book on a sticky note and ask someone else to retell the book from the note. A postcard is enough for a short story; for a long novel details will be missing. The model has the same problem with long sentences.</div></div>
+ <h3>6b. Vanishing gradients</h3>
+ <p>To learn that the first English word matters for the last French word, the training signal (gradient) has to travel backwards through every time step in between. At each step it is multiplied by the recurrent weights and the derivative of the activation. If those multipliers are smaller than one, the signal shrinks exponentially; if larger, it can blow up. LSTM and GRU gates reduce the problem but do not remove it.</p>
+ <p>A small tanh RNN measures it directly: the norm of ∂h<sub>T</sub>/∂h<sub>0</sub>, i.e. how much the first hidden state can influence the last.</p>
+ <div class="card" id="gn"><div class="ctitle">Influence of the first hidden state on the last · pick the weight scale</div><div class="tabs" role="group" aria-label="Spectral radius" id="gn-t"></div><div class="bars" id="gn-b"></div><p id="gn-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>In all three settings the influence drops by many orders of magnitude over 80 steps. With larger weights it first grows (the exploding-gradient case that gradient clipping guards against), but the saturating tanh units soon pull this simple model down as well. Even weights balanced at radius 1.0 do not help, because the tanh derivative is always below one. In an RNN the path between two distant words has as many steps as the distance between them, so learning long-range links such as “please” at the start and “s&#39;il te plaît” at the end is hard.</p>
+ <details class="code"><summary>Show the gradient-norm experiment</summary><pre><code>def gradient_norm(steps, spectral_radius, hidden=32, seed=0):
+    rng = np.random.default_rng(seed)
+    W = rng.normal(size=(hidden, hidden)); W *= spectral_radius / max(abs(np.linalg.eigvals(W)))
+    h = rng.normal(size=hidden); jac = np.eye(hidden)
+    for _ in range(steps):
+        h = np.tanh(W @ h + rng.normal(scale=0.5, size=hidden))
+        jac = np.diag(1 - h ** 2) @ W @ jac                    # chain rule: d h_t / d h_0
+    return np.linalg.norm(jac)</code></pre></details>
+ <h3>6c. Lack of parallelization</h3>
+ <p>Step <em>t</em> of an RNN needs the hidden state of step <em>t</em>−1. The words of a sentence therefore cannot be processed at the same time, however many GPU cores are available.</p>
+ <div class="card" id="pa"><div class="ctitle">Everything scales with sentence length · slide it</div><div class="rng"><label for="pa-r">Sentence length: <strong id="pa-v"></strong></label><input id="pa-r" type="range" min="10" max="512" step="1" value="100"></div><div class="tw"><table><tbody id="pa-b"></tbody></table></div></div>
+ <p>A 512-word document needs 512 strictly sequential encoder steps, and a signal from the first word to the last crosses 512 steps. Training on millions of sentences is slow for exactly this reason.</p>
+ <h3>Summary of limitations</h3>
+ <div class="tw"><table><thead><tr><th>Limitation</th><th>Cause</th><th>Consequence</th></tr></thead><tbody><tr><td><strong>Information bottleneck</strong></td><td>One fixed-size context vector for any length</td><td>Quality drops on long sentences</td></tr><tr><td><strong>Vanishing gradients</strong></td><td>Signal passes through every step</td><td>Hard to learn long-range dependencies</td></tr><tr><td><strong>No parallelization</strong></td><td>Step <em>t</em> depends on step <em>t</em>−1</td><td>Slow training and inference on long text</td></tr></tbody></table></div>
+ <p>Which of the three could be reduced by letting the decoder look at all of the encoder&#39;s hidden states instead of only the last one? Section 7 answers that.</p>
+ <div class="quiz" data-q="Quiz 3. The plain encoder-decoder translated short commands well but struggled on long ones. Which limitation explains this best?" data-a="3" data-opts='["The decoder softmax cannot produce more than ten words in a single translation", "Padding makes long sentences contain more tokens than the vocabulary can store", "The embedding layer forgets any word that occurs twice in the same sentence", "The encoder must squeeze the whole sentence into one fixed-size context vector"]' data-e="Every source sentence, short or long, is compressed into the same small context vector, so details are lost as the sentence grows. The softmax is over the vocabulary, not over a number of words (A), padding does not use up vocabulary entries (B), and embeddings are lookups that do not forget repeated words (C)."></div>
+</section>
+<section class="sec" id="s7"><span class="num">Section 7</span><h2>Attention in NMT</h2>
+ <div class="analogy"><span class="ic" aria-hidden="true">👀</span><div><strong>Analogy.</strong> Back to the interpreter. Instead of only a sticky note, the interpreter now keeps the full transcript of the English sentence on the desk and, before writing each French word, glances back at the part of the transcript that matters. For “rouge” the eyes go to “red”; for “s&#39;il te plaît” they go all the way back to “please”.</div></div>
+ <p><strong>Recap of attention (Class 9).</strong> Attention scores a query against a set of keys, turns the scores into weights with softmax (the alignment distribution), and returns the weighted sum of the values (the context vector).</p>
+ <h3>How it plugs into translation</h3>
+ <div class="card" id="aw"><div class="ctitle">Attention ingredients in NMT · click one</div><div class="tabs" role="group" aria-label="Ingredient" id="aw-t"></div><div id="aw-o" aria-live="polite"></div></div>
+ <p>The decoder then combines its own state q<sub>t</sub> with c<sub>t</sub> and predicts the next French word from the combination.</p>
+ <h3>What changed compared with the plain model</h3>
+ <ul><li>The encoder now returns <strong>every</strong> hidden state, not only the last. The decoder can reach all of them.</li><li>The context vector is no longer one fixed vector for the whole sentence. It is recomputed at every output word from attention weights.</li><li>In Class 9 the query was one aspect vector, so we got one row of weights. Here the query changes at every output word, so we get a <strong>matrix</strong> of weights: one row per French word, one column per English word.</li></ul>
+ <div class="card" id="at"><div class="ctitle">Models side by side · pick one</div><div class="tabs" role="group" aria-label="Model" id="at-t"></div><div id="at-o" aria-live="polite"></div></div>
+ <p>The attention layer is the Class 9 additive layer extended so that the query is a sequence of decoder states (one per output step). It computes an energy for every pair (output step <em>t</em>, source word <em>i</em>), masks the padding, applies softmax over the source words, and returns the context vectors and the weights alpha of shape (batch, output steps, source words). The attention model starts the decoder from zeros instead of the encoder&#39;s final state: it no longer receives a summary of the sentence, it must fetch what it needs from the encoder states, one output word at a time. That makes the comparison a clean test of “single summary vector or look-back access?”. Parameters: plain <strong id="at-p0"></strong>, with attention <strong id="at-p1"></strong>. Attention adds only a modest number because it reuses existing hidden states.</p>
+ <details class="code"><summary>Show the attention layer and model code</summary><pre><code>class BahdanauAttention(layers.Layer):
+    &quot;&quot;&quot;Additive attention. queries: decoder states (B,T,H); keys/values: encoder states (B,S,H); source ids (B,S) for the padding mask.&quot;&quot;&quot;
+    def __init__(self, units=64, **kwargs):
+        super().__init__(**kwargs)
+        self.units = units
+        self.supports_masking = True
+
+    def build(self, input_shape):
+        hidden = input_shape[0][-1]
+        self.W_q = self.add_weight(name=&quot;W_q&quot;, shape=(hidden, self.units), initializer=&quot;glorot_uniform&quot;)
+        self.W_k = self.add_weight(name=&quot;W_k&quot;, shape=(hidden, self.units), initializer=&quot;glorot_uniform&quot;)
+        self.v = self.add_weight(name=&quot;v&quot;, shape=(self.units, 1), initializer=&quot;glorot_uniform&quot;)
+
+    def call(self, inputs):
+        queries, keys, src_ids = inputs
+        q = ops.expand_dims(ops.matmul(queries, self.W_q), 2)                 # (B,T,1,U)
+        k = ops.expand_dims(ops.matmul(keys, self.W_k), 1)                    # (B,1,S,U)
+        energy = ops.squeeze(ops.matmul(ops.tanh(q + k), self.v), -1)         # (B,T,S): one score per (output step, source word)
+        pad = ops.cast(ops.equal(src_ids, 0), &quot;float32&quot;)
+        alpha = ops.softmax(energy - 1e9 * ops.expand_dims(pad, 1), axis=-1)  # padding gets weight 0
+        context = ops.matmul(alpha, keys)                                     # (B,T,H): weighted sum of encoder states
+        return context, alpha
+
+    def compute_mask(self, inputs, mask=None):
+        return None
+
+# inside build_attention_seq2seq():
+encoder = layers.LSTM(HIDDEN, return_sequences=True, return_state=True)       # keep ALL states
+def decode(tok_ids, enc_states, src_ids, h=None, c=None):
+    d, h2, c2 = decoder(tgt_embed(tok_ids), initial_state=None if h is None else [h, c])   # no context vector needed
+    context, alpha = attention([d, enc_states, src_ids])                      # look back at the whole source sentence
+    probs = out_layer(mix(layers.Concatenate()([d, context])))               # decoder state + context vector
+    return probs, h2, c2, alpha</code></pre></details><div class="card"><div class="ctitle">AI task 2 · Try a different alignment function</div><p><strong>The problem.</strong> The layer uses an additive energy. Class 9 listed other families, including the dot product used in Luong-style attention. Does the choice change translation quality on our corpus?</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“Here is my Keras 3 layer BahdanauAttention (paste the code). Create a variant LuongAttention that uses a general score q<sup>⊤</sup>Wk (one learned matrix W) instead of the additive score, keeps the same inputs [queries, keys, src_ids] and the same padding mask, and returns (context, alpha).”</td></tr><tr><th>Verify, do not trust</th><td>Run it on a small random batch and check that every row of alpha sums to 1, that padded source positions have weight 0, and that the weights equal softmax(q @ W @ k.T) computed with numpy from the same tensors.</td></tr><tr><th>Integrate</th><td>Copy <span class='mono'>build_attention_seq2seq</span>, swap in the new layer, retrain, and compare BLEU and exact match with the additive model.</td></tr><tr><th>Reflection</th><td>Which of the two layers has more parameters, and does the extra capacity show up in the results?</td></tr></tbody></table></div></div>
+ <h3>Results with attention</h3>
+ <p>Adding attention to the same encoder and decoder gives a large improvement over the plain model, and the result is far above the rule-based and statistical systems. A reminder about realism: the corpus is built from templates, so a well-trained model can get very close to perfect. Real news or web text is far more varied and scores are much lower for every system. What carries over to real data is the direction of the differences.</p>
+ <div class="card" id="rs2"><div class="ctitle">All four systems · pick a metric</div><div class="tabs" role="group" aria-label="Metric" id="rs2-t"></div><div class="bars" id="rs2-b"></div></div>
+ <div class="card" id="bl2"><div class="ctitle">Accuracy by sentence length: attention removes the length penalty</div><div id="bl2-svg"></div><p style="margin:6px 0 0">With attention the decoder can reach every encoder state, so the context vector no longer has to carry the entire sentence, and the length penalty disappears on this test set.</p></div>
+ <div class="card" id="gl"><div class="ctitle">Where the plain model went wrong · long test sentences (15+ words)</div><div class="tabs" role="group" aria-label="Example" id="gl-t"></div><div id="gl-o" aria-live="polite"></div></div>
+ <div class="card"><div class="ctitle">AI task 3 · What kinds of mistakes remain?</div><p><strong>The problem.</strong> Average scores hide the type of mistakes a system makes. Build a small error report and use it to compare the plain and the attention model.</p><div class="tw"><table><tbody><tr><th>Prompt an AI assistant</th><td>“I have lists plain_hyp and att_hyp of token lists for the test set, and references as a list of one-reference lists. For each wrong translation, classify the error as one of: wrong length (shorter or longer than the reference), same words in the wrong order, or a wrong word. Return a DataFrame with counts per error type for each model.”</td></tr><tr><th>Verify, do not trust</th><td>The counts per model must add up to the number of wrong sentences from <span class='mono'>score(...)</span>. Print five examples of each error type for the plain model and check that each label is really correct.</td></tr><tr><th>Integrate</th><td>Add the table to the notebook and write one sentence about which error type the attention model removes most.</td></tr><tr><th>Reflection</th><td>If one error type is common for the plain model on long sentences, what does that tell you about where information was lost?</td></tr></tbody></table></div></div>
+</section>
+<section class="sec" id="s8"><span class="num">Section 8</span><h2>Reading the alignment heatmap</h2>
+ <p>Each row of the heatmap is one French word the decoder wrote and each column is one English word. A bright cell means “while writing this French word the decoder looked mostly at this English word”. Pick a sentence, then click a French word to see its attention distribution.</p>
+ <div class="card" id="hm"><div class="tabs" role="group" aria-label="Sentence" id="hm-t"></div><p id="hm-tr" style="margin:10px 0 4px"></p><div class="tw"><table class="hm" id="hm-tb"></table></div><div class="bars" id="hm-b"></div><p id="hm-o" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>Three things to look for:</p>
+ <ul><li><strong>Word-order changes show up as jumps.</strong> French “lampe bleue” is “blue lamp” reversed, so the row for “bleue” is bright under “blue” even though “blue” comes before “lamp” in the English.</li><li><strong>The first French words can look at the end, and the last French words at the beginning.</strong> Because “please” moves, the rows for “s&#39;il”, “te” and “plaît” are bright under the English word “please”, the first word of the input.</li><li><strong>The pattern is a soft alignment, not a dictionary.</strong> The encoder reads left to right, so the state at each English word already summarises everything before it. The decoder therefore often reads the state of the word just after the one it needs (for example “allume” can look at the “the” that follows “turn on”). Several words can share one bright cell, such as “turn on” becoming the single word “allume”.</li></ul>
+ <p>The heatmap is also a debugging tool: when a translation is wrong we can see which source words the decoder was looking at when it went wrong.</p>
+ <h3>Your turn: read the alignment from the weights</h3>
+ <p>Write a function <span class="mono">strongest_source_word(alpha, src_tokens, tgt_tokens)</span> that returns, for every generated French word, the English word that received the highest attention weight and that weight. Reading off the highest weight in every row turns the heatmap into a soft word alignment.</p>
+ <details class="code"><summary>Show the solution</summary><pre><code>def strongest_source_word(alpha, src_tokens, tgt_tokens):
+    best = alpha.argmax(axis=1)                                                     # most attended source position per output word
+    return [(tgt_tokens[t], src_tokens[j], round(float(alpha[t, j]), 2)) for t, j in enumerate(best)]
+
+alignment = strongest_source_word(alpha_a, src_a, out_a)
+print(pd.DataFrame(alignment, columns=[&quot;French word&quot;, &quot;most attended English word&quot;, &quot;weight&quot;]).to_string(index=False))</code></pre></details>
+ <div class="card" id="sw"><div class="ctitle">Output of strongest_source_word · “please turn on the blue lamp in the bedroom”</div><div class="tw"><table><thead><tr><th>French word</th><th>Most attended English word</th><th>Weight</th></tr></thead><tbody id="sw-b"></tbody></table></div></div>
+ <p>This is the same kind of information that SMT systems computed with IBM Model 1, now learned for free as a by-product of training. Look at the rows for “bleue” and for the last three words: the model links them to “blue” and “please” even though those English words sit far away in the sentence. Some rows, such as the articles and “dans”, point at a neighbouring word instead of an exact counterpart. That is normal: the weights describe where the information came from, and with a left-to-right encoder that is often the state of the next word. A bidirectional encoder, which also reads right to left, gives cleaner word-to-word alignments.</p>
+ <div class="quiz" data-q="Quiz 4. In the heatmap, the French word “bleue” comes after “lampe”, but its strongest weight is on “blue”, which comes before “lamp” in English. What does this show?" data-a="1" data-opts='["Attention only works when both languages use the same word order", "The decoder can look at any source position, so reordering is handled", "The decoder copies source words without translating them into French", "The weights are fixed by position and ignore the decoder state"]' data-e="Attention lets every output step compute fresh weights over all source words, so the decoder can jump to “blue” regardless of where it sits, which is how word-order differences between languages are handled. Attention does not need matching order (A), the output is translated French, not copied English (C), and the weights are computed from the decoder state at each step, not fixed by position (D)."></div>
+ <h3>RNN/LSTM vs RNN/LSTM with attention</h3>
+ <div class="tw"><table><thead><tr><th></th><th>LSTM encoder-decoder</th><th>LSTM encoder-decoder with attention</th></tr></thead><tbody>
+ <tr><td><strong>What the decoder receives</strong></td><td>One fixed-size context vector</td><td>All encoder states, weighted per output word</td></tr>
+ <tr><td><strong>Context vector</strong></td><td>Same for the whole sentence</td><td>Recomputed for every output word</td></tr>
+ <tr><td><strong>Long sentences</strong></td><td>Quality drops</td><td>Quality holds up</td></tr>
+ <tr><td><strong>Gradient path from a source word to an output word</strong></td><td>Passes through every step in between</td><td>Has a direct shortcut through the attention weights</td></tr>
+ <tr><td><strong>Interpretability</strong></td><td>None</td><td>Alignment heatmap</td></tr>
+ <tr><td><strong>Extra cost</strong></td><td>None</td><td>Computing a score for every (output word, source word) pair</td></tr></tbody></table></div>
+ <p>The shortcut row matters. Because the decoder reads the source states directly, the gradient from an output word reaches the relevant source word in one step instead of crossing the whole sentence. That is how attention also eases the vanishing-gradient problem.</p>
+</section>
+<section class="sec" id="s9"><span class="num">Section 9</span><h2>What is still missing</h2>
+ <p>Attention fixed the bottleneck, but the architecture around it is still a pair of recurrent networks. Click each gap:</p>
+ <div class="card" id="ms"><div class="tabs" role="group" aria-label="Gap" id="ms-t"></div><div id="ms-o" aria-live="polite"></div></div>
+ <p>The question the research community asked next: if attention is doing the useful work, can we remove the recurrence completely and build the whole model from attention? That is the idea of the Transformer, with self-attention inside each sentence, the topic of the next class.</p>
+ <div class="card" id="cs2"><div class="ctitle">Cost of RNN + attention vs an attention-only encoder · slide the sentence length</div><div class="rng"><label for="cs2-r">Sentence length: <strong id="cs2-v"></strong></label><input id="cs2-r" type="range" min="10" max="512" step="1" value="100"></div><div class="tw"><table><tbody id="cs2-b"></tbody></table></div></div>
+ <p>Even with attention, an RNN encoder-decoder needs a number of strictly sequential steps that grows with the sentence length, and the attention matrix grows with its square. A model built only from attention can process all positions of a sentence in a single step, because no position waits for another.</p>
+ <div class="quiz" data-q="Quiz 5. Why were Transformers proposed even though attention had already improved RNN-based translation?" data-a="0" data-opts='["RNNs still process words one after another, which blocks parallel computation on long inputs", "Attention cannot be combined with any recurrent layer, so it had to be replaced", "RNN models cannot produce probabilities, so they need a different output layer", "Translation needs a lexicon that recurrent networks have no way to store"]' data-e="Attention removed the information bottleneck, but the encoder and decoder are still recurrent, so each step waits for the previous one and long sequences cannot be processed in parallel. Our model combined attention with LSTMs successfully (B), RNN decoders produce probabilities through a softmax (C), and the network weights and embeddings store word knowledge without any separate lexicon (D)."></div>
+</section>
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li>Seq2Seq maps a variable-length input sequence to a variable-length output sequence; machine translation is the classic example.</li>
+   <li>RBMT uses hand-written dictionaries and rules (does not scale), SMT learns phrase tables and a language model from bilingual data (many separate parts, monotone decoding in our version), NMT trains one neural network end to end.</li>
+   <li>An encoder-decoder compresses the source into a context vector and the decoder generates the target autoregressively, one word at a time, using teacher forcing during training.</li>
+   <li>RNN-based NMT suffers from the information bottleneck, vanishing gradients and lack of parallelization; the plain model&#39;s accuracy dropped on long sentences.</li>
+   <li>Attention lets the decoder look at all encoder states, with a context vector recomputed for every output word. It repairs the length problem and gives an alignment heatmap.</li>
+   <li>Attention on top of RNNs is still sequential, which motivates the Transformer.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Forgetting to shift the decoder input by one position, so the decoder sees the word it should predict.</li>
+   <li>Counting padding in the loss, which inflates accuracy.</li>
+   <li>Using the correct previous word at inference time (teacher forcing is for training only).</li>
+   <li>Building the vocabularies from the whole dataset instead of the training split.</li>
+   <li>Judging a translation model by overall scores only; the long sentences hide the real weakness.</li>
+   <li>Forgetting to mask padded source positions in the attention softmax.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · HomeEcho</span>
+  <p>HomeEcho shipped French with the attention model for the first release. Short commands worked from day one, and the long, run-on requests that customers actually speak (“please turn on the blue lamp in the bedroom and add milk to my shopping list”) no longer fell apart. The team kept the alignment heatmaps as a debugging tool: when a French sentence came out wrong, they could see which English words the model had been looking at.</p>
+  <p style="margin:0">They also noticed that training each new language pair still took far longer than they liked, because every sentence had to be read one word at a time. That problem is waiting for the next class.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 10 (Post-Read)</footer><script>const D={"n": 9364, "smp": [["add coffee to my shopping list and what is the weather in Montreal tonight", "ajoute du caf\u00e9 \u00e0 ma liste de courses et quel temps fait-il \u00e0 Montr\u00e9al ce soir"], ["what is the weather in London tonight and play rock music in the living room and what is the weather in London tonight", "quel temps fait-il \u00e0 Londres ce soir et joue de la musique rock dans le salon et quel temps fait-il \u00e0 Londres ce soir"], ["call dad and set an alarm for eight in the evening and turn on the blue radio in the bathroom", "appelle papa et r\u00e8gle une alarme pour huit heures du soir et allume la radio bleue dans la salle de bain"], ["call dad and what is the weather in Montreal tomorrow and play pop music in the garage", "appelle papa et quel temps fait-il \u00e0 Montr\u00e9al demain et joue de la musique pop dans le garage"], ["please add bread to my shopping list and play rock music in the garage and call mom", "ajoute du pain \u00e0 ma liste de courses et joue de la musique rock dans le garage et appelle maman s'il te pla\u00eet"]], "len": {"en": [14.978214438274241, 2, 29], "fr": [16.48985476292183, 2, 33]}, "h_en_len": {"2": 7, "3": 7, "5": 50, "6": 68, "7": 121, "8": 398, "9": 640, "10": 529, "11": 416, "12": 283, "13": 551, "14": 1031, "15": 1302, "16": 1091, "17": 725, "18": 426, "19": 232, "20": 223, "21": 227, "22": 304, "23": 288, "24": 243, "25": 124, "26": 59, "27": 12, "28": 6, "29": 1}, "h_fr_len": {"2": 7, "5": 57, "6": 82, "7": 285, "8": 102, "9": 317, "10": 540, "11": 396, "12": 262, "13": 392, "14": 622, "15": 777, "16": 983, "17": 862, "18": 694, "19": 659, "20": 552, "21": 201, "22": 270, "23": 261, "24": 258, "25": 243, "26": 221, "27": 126, "28": 113, "29": 56, "30": 15, "31": 9, "33": 2}, "split": {"train": 7491, "test": 937, "val": 936}, "vs": [79, 88], "ex0": ["add apples to my shopping list", [4, 5, 6, 7, 8, 9, 0, 0, 0, 0], "ajoute des pommes \u00e0 ma liste de courses", ["<sos>", "ajoute", "des", "pommes", "\u00e0", "ma", "liste", "de", "courses"], ["ajoute", "des", "pommes", "\u00e0", "ma", "liste", "de", "courses", "<eos>"], [9364, 29], [9364, 35], 29, 35], "rb": [["turn on the red light in the kitchen", "allume la lumi\u00e8re rouge dans la cuisine"], ["turn off the blue lamp in the living room", "\u00e9teins la lampe bleue dans le salon"], ["what is the weather in Paris tomorrow", "quel est le temps dans paris demain"], ["please call mom", "s'il te pla\u00eet appelle mom"]], "ibm": {"light": [["lumi\u00e8re", 0.84], ["la", 0.08], ["dans", 0.03]], "kitchen": [["cuisine", 0.74], ["la", 0.18], ["dans", 0.04]], "milk": [["lait", 0.64], ["du", 0.13], ["ma", 0.04]], "red": [["rouge", 0.84], ["la", 0.04], ["dans", 0.04]], "tomorrow": [["demain", 0.63], ["temps", 0.09], ["quel", 0.09]]}, "ptn": 26385, "pt": {"red light": [["lumi\u00e8re rouge", 0.27], ["lumi\u00e8re rouge dans", 0.27]], "turn on": [["allume", 0.61], ["allume le", 0.17]], "blue radio": [["radio bleue dans", 0.26], ["radio bleue", 0.26]], "living room": [["le salon", 0.29], ["salon", 0.29]]}, "lm": [0.718, 5e-05], "smt": [["turn on the red light in the kitchen", "allume la lumi\u00e8re rouge dans la cuisine"], ["what is the weather in Paris tomorrow", "quel temps fait-il \u00e0 paris demain"], ["please call mom", "appelle maman s'il te pla\u00eet"], ["add milk to my shopping list", "ajoute du lait \u00e0 ma liste de courses"]], "ph": {"loss": [2.770801067352295, 0.782646119594574, 0.5467215776443481, 0.48361632227897644, 0.4381878972053528, 0.40025487542152405, 0.370392769575119, 0.34628164768218994, 0.3192949891090393, 0.29884758591651917, 0.27088549733161926, 0.2478192150592804, 0.23073500394821167, 0.2100556492805481, 0.1837640255689621, 0.16670635342597961, 0.1475527286529541, 0.13353848457336426, 0.11366526037454605, 0.10232193022966385, 0.09170909225940704, 0.08522506803274155, 0.0686444416642189, 0.055161841213703156, 0.05104034021496773, 0.04699604958295822, 0.046258874237537384, 0.03392617031931877, 0.0324787013232708, 0.0323641300201416], "val_loss": [1.1401311159133911, 0.6125609278678894, 0.5122994184494019, 0.4748043715953827, 0.4258345067501068, 0.3874501883983612, 0.36483997106552124, 0.3802414834499359, 0.32731661200523376, 0.31375885009765625, 0.27455493807792664, 0.2698861360549927, 0.2286289483308792, 0.20562757551670074, 0.18136997520923615, 0.1713007241487503, 0.14932112395763397, 0.13249124586582184, 0.13053220510482788, 0.10252636671066284, 0.10327564924955368, 0.12248870730400085, 0.08792808651924133, 0.09317275136709213, 0.06485556811094284, 0.06128696724772453, 0.049483127892017365, 0.055225670337677, 0.04882536455988884, 0.04071370139718056]}, "pl_ex": [["turn on the red light in the kitchen", "allume la lumi\u00e8re rouge dans la cuisine"], ["please call mom and add milk to my shopping list", "appelle maman et ajoute du lait \u00e0 ma liste de courses s'il te pla\u00eet"], ["what is the weather in Geneva tonight", "quel temps fait-il \u00e0 gen\u00e8ve ce soir"]], "params": [152184, 173752], "ah": {"loss": [1.3830829858779907, 0.3391352891921997, 0.20308330655097961, 0.12579229474067688, 0.0821637362241745, 0.033413391560316086, 0.0225285105407238, 0.019067350775003433, 0.012359295040369034, 0.0035779145546257496, 0.0022590868175029755, 0.0017208216013386846, 0.0013801618479192257, 0.0011399365030229092, 0.0009605321101844311, 0.0008215014240704477, 0.0007108583813533187, 0.000620985112618655, 0.0005467726732604206, 0.000484652875456959, 0.00043205576366744936, 0.00038708103238604963, 0.0003482951724436134, 0.0003145944210700691, 0.00028512024437077343, 0.00025918902247212827, 0.00023625641188118607, 0.0002158785646315664, 0.00019769402570091188, 0.0001814037241274491], "val_loss": [0.5438552498817444, 0.24602672457695007, 0.16454806923866272, 0.08953680843114853, 0.046752288937568665, 0.026406459510326385, 0.021030668169260025, 0.018686510622501373, 0.005450308322906494, 0.002750231884419918, 0.002022170228883624, 0.0015977876028046012, 0.0013073424343019724, 0.00109666190110147, 0.0009369137696921825, 0.0008121814462356269, 0.0007126980926841497, 0.0006319639505818486, 0.0005654845735989511, 0.0005100708804093301, 0.00046340227709151804, 0.00042375613702461123, 0.0003898281429428607, 0.000360602920409292, 0.00033529088250361383, 0.00031325966119766235, 0.0002939992700703442, 0.000277095619821921, 0.00026221020380035043, 0.00024905914324335754]}, "res": {"RBMT (rules)": {"BLEU": 0.389, "exact match": 0.085}, "SMT (phrase table + LM)": {"BLEU": 0.817, "exact match": 0.449}, "NMT (plain encoder-decoder)": {"BLEU": 0.928, "exact match": 0.841}, "NMT + attention": {"BLEU": 1.0, "exact match": 1.0}}, "bl": [["1-8", 68, 0.985, 1.0], ["9-14", 326, 0.972, 1.0], ["15-20", 407, 0.855, 1.0], ["21-29", 136, 0.412, 1.0]], "longest": 27, "gal": [["add apples to my shopping list and turn on the red lamp in the garage", "ajoute des pommes \u00e0 ma liste de courses et allume la lampe rouge dans le garage", "ajoute des pommes \u00e0 ma liste de courses et allume le chauffage vert dans le garage", "ajoute des pommes \u00e0 ma liste de courses et allume la lampe rouge dans le garage"], ["add bread to my shopping list and call Lucas and turn off the blue radio in the garage", "ajoute du pain \u00e0 ma liste de courses et appelle lucas et \u00e9teins la radio bleue dans le garage", "ajoute du pain \u00e0 ma liste de courses et appelle lucas et \u00e9teins la radio verte dans le garage", "ajoute du pain \u00e0 ma liste de courses et appelle lucas et \u00e9teins la radio bleue dans le garage"], ["add bread to my shopping list and turn on the blue fan in the office and what is the weather in London tomorrow", "ajoute du pain \u00e0 ma liste de courses et allume le ventilateur bleu dans le bureau et quel temps fait-il \u00e0 londres demain", "ajoute du pain \u00e0 ma liste de courses et allume le ventilateur rouge dans le bureau et quel temps fait-il \u00e0 paris aujourd'hui", "ajoute du pain \u00e0 ma liste de courses et allume le ventilateur bleu dans le bureau et quel temps fait-il \u00e0 londres demain"], ["add bread to my shopping list and turn on the speaker in the kitchen and play pop music in the living room", "ajoute du pain \u00e0 ma liste de courses et allume la enceinte dans la cuisine et joue de la musique pop dans le salon", "ajoute du pain \u00e0 ma liste de courses et allume la enceinte dans la cuisine et joue de la musique rock dans le salon", "ajoute du pain \u00e0 ma liste de courses et allume la enceinte dans la cuisine et joue de la musique pop dans le salon"], ["add cheese to my shopping list and turn on the heater in the bedroom and call Lucas", "ajoute du fromage \u00e0 ma liste de courses et allume le chauffage dans la chambre et appelle lucas", "ajoute du fromage \u00e0 ma liste de courses et allume le chauffage blanc dans le salon s'il te pla\u00eet", "ajoute du fromage \u00e0 ma liste de courses et allume le chauffage dans la chambre et appelle lucas"], ["add coffee to my shopping list and add tomatoes to my shopping list and play rock music in the bedroom", "ajoute du caf\u00e9 \u00e0 ma liste de courses et ajoute des tomates \u00e0 ma liste de courses et joue de la musique rock dans la chambre", "ajoute du caf\u00e9 \u00e0 ma liste de courses et ajoute des pommes \u00e0 ma liste de courses et joue de la musique pop dans la chambre", "ajoute du caf\u00e9 \u00e0 ma liste de courses et ajoute des tomates \u00e0 ma liste de courses et joue de la musique rock dans la chambre"]], "nwrong": [149, 0, 937], "al": [{"src": ["please", "turn", "on", "the", "blue", "lamp", "in", "the", "bedroom"], "out": ["allume", "la", "lampe", "bleue", "dans", "la", "chambre", "s'il", "te", "pla\u00eet", "<eos>"], "alpha": [[0.0, 0.0010000000474974513, 0.06800000369548798, 0.875, 0.03200000151991844, 0.003000000026077032, 0.009999999776482582, 0.010999999940395355, 0.0010000000474974513], [0.0020000000949949026, 0.0020000000949949026, 0.0010000000474974513, 0.010999999940395355, 0.0689999982714653, 0.035999998450279236, 0.26899999380111694, 0.5950000286102295, 0.014999999664723873], [0.0020000000949949026, 0.0010000000474974513, 0.0010000000474974513, 0.0020000000949949026, 0.026000000536441803, 0.035999998450279236, 0.7210000157356262, 0.20800000429153442, 0.0010000000474974513], [0.0, 0.0, 0.0020000000949949026, 0.07800000160932541, 0.8560000061988831, 0.0010000000474974513, 0.017000000923871994, 0.04500000178813934, 0.0010000000474974513], [0.0010000000474974513, 0.0020000000949949026, 0.014999999664723873, 0.460999995470047, 0.3319999873638153, 0.004999999888241291, 0.03099999949336052, 0.11999999731779099, 0.032999999821186066], [0.01600000075995922, 0.007000000216066837, 0.007000000216066837, 0.008999999612569809, 0.04399999976158142, 0.028999999165534973, 0.020999999716877937, 0.06800000369548798, 0.796999990940094], [0.3190000057220459, 0.4869999885559082, 0.024000000208616257, 0.0010000000474974513, 0.014000000432133675, 0.10400000214576721, 0.01600000075995922, 0.010999999940395355, 0.024000000208616257], [0.8149999976158142, 0.14000000059604645, 0.020999999716877937, 0.0010000000474974513, 0.0020000000949949026, 0.0010000000474974513, 0.0010000000474974513, 0.003000000026077032, 0.017000000923871994], [0.7360000014305115, 0.2280000001192093, 0.01899999938905239, 0.0010000000474974513, 0.004000000189989805, 0.0020000000949949026, 0.0020000000949949026, 0.0020000000949949026, 0.004999999888241291], [0.6470000147819519, 0.1889999955892563, 0.05299999937415123, 0.026000000536441803, 0.03200000151991844, 0.003000000026077032, 0.007000000216066837, 0.02500000037252903, 0.017999999225139618], [0.4749999940395355, 0.24300000071525574, 0.11999999731779099, 0.026000000536441803, 0.04600000008940697, 0.023000000044703484, 0.028999999165534973, 0.028999999165534973, 0.009999999776482582]]}, {"src": ["what", "is", "the", "weather", "in", "london", "tonight"], "out": ["quel", "temps", "fait-il", "\u00e0", "londres", "ce", "soir", "<eos>"], "alpha": [[0.0010000000474974513, 0.0010000000474974513, 0.0729999989271164, 0.640999972820282, 0.25699999928474426, 0.026000000536441803, 0.0010000000474974513], [0.0020000000949949026, 0.004000000189989805, 0.08399999886751175, 0.5630000233650208, 0.2290000021457672, 0.06300000101327896, 0.0560000017285347], [0.11400000005960464, 0.1340000033378601, 0.23100000619888306, 0.328000009059906, 0.11500000208616257, 0.06700000166893005, 0.009999999776482582], [0.7200000286102295, 0.2590000033378601, 0.006000000052154064, 0.004000000189989805, 0.0020000000949949026, 0.004000000189989805, 0.006000000052154064], [0.007000000216066837, 0.004999999888241291, 0.0020000000949949026, 0.010999999940395355, 0.00800000037997961, 0.9300000071525574, 0.035999998450279236], [0.02199999988079071, 0.010999999940395355, 0.0010000000474974513, 0.0010000000474974513, 0.0010000000474974513, 0.03999999910593033, 0.9240000247955322], [0.503000020980835, 0.22499999403953552, 0.014999999664723873, 0.02500000037252903, 0.05700000002980232, 0.057999998331069946, 0.11599999666213989], [0.6859999895095825, 0.18199999630451202, 0.009999999776482582, 0.00800000037997961, 0.006000000052154064, 0.010999999940395355, 0.09700000286102295]]}, {"src": ["turn", "on", "the", "red", "light", "in", "the", "kitchen"], "out": ["allume", "la", "lumi\u00e8re", "rouge", "dans", "la", "cuisine", "<eos>"], "alpha": [[0.0010000000474974513, 0.039000000804662704, 0.921999990940094, 0.029999999329447746, 0.0010000000474974513, 0.0020000000949949026, 0.0020000000949949026, 0.003000000026077032], [0.0020000000949949026, 0.0010000000474974513, 0.006000000052154064, 0.05400000140070915, 0.028999999165534973, 0.46399998664855957, 0.43799999356269836, 0.006000000052154064], [0.007000000216066837, 0.004999999888241291, 0.006000000052154064, 0.03799999877810478, 0.019999999552965164, 0.5870000123977661, 0.3319999873638153, 0.004999999888241291], [0.0, 0.0010000000474974513, 0.052000001072883606, 0.9290000200271606, 0.004999999888241291, 0.004000000189989805, 0.007000000216066837, 0.0], [0.003000000026077032, 0.009999999776482582, 0.41999998688697815, 0.40400001406669617, 0.026000000536441803, 0.04600000008940697, 0.057999998331069946, 0.032999999821186066], [0.004999999888241291, 0.003000000026077032, 0.003000000026077032, 0.02199999988079071, 0.041999999433755875, 0.07999999821186066, 0.09700000286102295, 0.746999979019165], [0.06800000369548798, 0.004000000189989805, 0.0, 0.0010000000474974513, 0.0010000000474974513, 0.0010000000474974513, 0.0010000000474974513, 0.9240000247955322], [0.7799999713897705, 0.11800000071525574, 0.003000000026077032, 0.006000000052154064, 0.00800000037997961, 0.006000000052154064, 0.008999999612569809, 0.0689999982714653]]}, {"src": ["please", "call", "mom", "and", "add", "milk", "to", "my", "shopping", "list"], "out": ["appelle", "maman", "et", "ajoute", "du", "lait", "\u00e0", "ma", "liste", "de", "courses", "s'il", "te", "pla\u00eet", "<eos>"], "alpha": [[0.0020000000949949026, 0.9269999861717224, 0.05700000002980232, 0.004999999888241291, 0.0010000000474974513, 0.0010000000474974513, 0.0010000000474974513, 0.0010000000474974513, 0.0020000000949949026, 0.004000000189989805], [0.003000000026077032, 0.01899999938905239, 0.9470000267028809, 0.01600000075995922, 0.0020000000949949026, 0.007000000216066837, 0.003000000026077032, 0.0020000000949949026, 0.0010000000474974513, 0.0010000000474974513], [0.1889999955892563, 0.020999999716877937, 0.02500000037252903, 0.014999999664723873, 0.05900000035762787, 0.22699999809265137, 0.06599999964237213, 0.03200000151991844, 0.07500000298023224, 0.28999999165534973], [0.0010000000474974513, 0.0010000000474974513, 0.0020000000949949026, 0.00800000037997961, 0.03099999949336052, 0.03999999910593033, 0.008999999612569809, 0.00800000037997961, 0.1770000010728836, 0.7229999899864197], [0.0020000000949949026, 0.0010000000474974513, 0.012000000104308128, 0.014999999664723873, 0.08399999886751175, 0.07800000160932541, 0.03999999910593033, 0.03200000151991844, 0.17399999499320984, 0.5630000233650208], [0.008999999612569809, 0.003000000026077032, 0.03099999949336052, 0.008999999612569809, 0.02199999988079071, 0.7860000133514404, 0.11400000005960464, 0.013000000268220901, 0.004999999888241291, 0.00800000037997961], [0.6639999747276306, 0.07800000160932541, 0.03099999949336052, 0.004000000189989805, 0.003000000026077032, 0.12399999797344208, 0.04899999871850014, 0.017999999225139618, 0.009999999776482582, 0.01899999938905239], [0.11699999868869781, 0.10100000351667404, 0.0560000017285347, 0.024000000208616257, 0.029999999329447746, 0.20800000429153442, 0.06400000303983688, 0.04899999871850014, 0.07699999958276749, 0.2720000147819519], [0.07999999821186066, 0.07599999755620956, 0.1940000057220459, 0.07599999755620956, 0.12200000137090683, 0.12300000339746475, 0.04899999871850014, 0.02199999988079071, 0.03999999910593033, 0.21899999678134918], [0.1509999930858612, 0.2029999941587448, 0.2070000022649765, 0.0860000029206276, 0.08399999886751175, 0.0689999982714653, 0.03400000184774399, 0.02500000037252903, 0.03099999949336052, 0.11100000143051147], [0.25099998712539673, 0.07500000298023224, 0.04600000008940697, 0.006000000052154064, 0.01899999938905239, 0.09700000286102295, 0.06599999964237213, 0.07400000095367432, 0.09600000083446503, 0.27000001072883606], [0.8539999723434448, 0.039000000804662704, 0.01899999938905239, 0.003000000026077032, 0.003000000026077032, 0.02199999988079071, 0.01600000075995922, 0.009999999776482582, 0.00800000037997961, 0.027000000700354576], [0.7860000133514404, 0.08500000089406967, 0.01600000075995922, 0.006000000052154064, 0.004999999888241291, 0.06400000303983688, 0.012000000104308128, 0.006000000052154064, 0.006000000052154064, 0.014000000432133675], [0.7350000143051147, 0.1120000034570694, 0.04699999839067459, 0.010999999940395355, 0.008999999612569809, 0.02199999988079071, 0.007000000216066837, 0.00800000037997961, 0.013000000268220901, 0.03700000047683716], [0.48100000619888306, 0.2199999988079071, 0.10899999737739563, 0.014999999664723873, 0.014999999664723873, 0.02199999988079071, 0.02800000086426735, 0.017999999225139618, 0.027000000700354576, 0.06599999964237213]]}], "gn": [[5, 0.47846507643872566, 0.7147956608244994, 2.5782841440996744], [10, 0.046484495822806546, 0.10214190701902286, 1.4141293937433967], [20, 0.0010648256284120547, 0.005579867820583639, 0.3875358253978028], [40, 8.393280988249636e-07, 1.903260531691286e-05, 0.01311848943810482], [80, 2.0017180974272606e-13, 1.2695630091373527e-10, 0.002741153534203446]]};
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+function flow(root,S,render){const fl=$(".flow",root);S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+(s[1]?"<small>"+s[1]+"</small>":"");b.onclick=()=>go(i);fl.appendChild(b);});function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));render(i);}go(0);}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+const TC=["#B84A12","#7A3210","#D9962F","#9A7B4F","#4E5B3A"];
+function hbars(el,rows,hl,fmt,w){const mx=Math.max(...rows.map(r=>r[1]),1e-9);$(el).innerHTML=rows.map(r=>"<div class='bar' style='grid-template-columns:"+(w||130)+"px 1fr 76px'><span class='l'>"+esc(r[0])+"</span><i style='width:"+Math.max(1,r[1]/mx*100)+"%;background:"+(hl&&hl(r)?"var(--rust)":"var(--orange-2)")+"'></i><span>"+(fmt?fmt(r[1]):r[1])+"</span></div>").join("");}
+const heat=v=>"rgba(224,123,57,"+Math.max(0,Math.min(.92,v)).toFixed(2)+")";
+const AH="<defs><marker id='ah' markerWidth='8' markerHeight='8' refX='6' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#7A3210'/></marker></defs>";
+const bx=(x,y,w,h,t,on,fs,sub)=>"<rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8' fill='"+(on?"#E07B39":"#FBF6EA")+"' stroke='#B84A12' stroke-width='2'/><text x='"+(x+w/2)+"' y='"+(y+h/2+(sub?-2:5))+"' text-anchor='middle' font-size='"+(fs||13)+"' fill='"+(on?"#fff":"#38251A")+"'>"+t+"</text>"+(sub?"<text x='"+(x+w/2)+"' y='"+(y+h/2+14)+"' text-anchor='middle' font-size='11' fill='"+(on?"#fff":"#6A5442")+"'>"+sub+"</text>":"");
+const ln=(x1,y1,x2,y2,c,d)=>"<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(c||"#7A3210")+"' stroke-width='2'"+(d?" stroke-dasharray='5 4'":"")+" marker-end='url(#ah)'/>";
+const sci=v=>v>=0.01&&v<1000?v.toFixed(2):v.toExponential(1);
+function pick(svg,sel,cb){$$(".pnode",svg).forEach(g=>{const f=()=>cb(+g.dataset.i);g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});}
+function mkTabs(el,items,cb,first){el.innerHTML="";items.forEach((t,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=t;b.setAttribute("aria-selected",i===(first||0));el.appendChild(b);b.onclick=()=>{$$(".tab",el).forEach(x=>x.setAttribute("aria-selected",x===b));cb(i);};});cb(first||0);}
+function nodes(svg,defs,sel,info,out){const draw=()=>{svg.innerHTML=AH+defs(sel);pick(svg,null,i=>{sel=i;draw();out.innerHTML="<p style='margin:0'>"+info[i]+"</p>";});};draw();out.innerHTML="<p style='margin:0'>"+info[sel]+"</p>";}
+const node=(i,sel,x,y,w,h,t,sub,fs)=>"<g class='pnode"+(sel===i?" sel":"")+"' data-i='"+i+"' tabindex='0' role='button' aria-label='"+t+"'><rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8'/><text x='"+(x+w/2)+"' y='"+(y+h/2+(sub?-2:5))+"' text-anchor='middle' font-size='"+(fs||13)+"' font-weight='700' fill='"+(sel===i?"#fff":"#38251A")+"'>"+t+"</text>"+(sub?"<text x='"+(x+w/2)+"' y='"+(y+h/2+14)+"' text-anchor='middle' font-size='11' fill='"+(sel===i?"#fff":"#6A5442")+"'>"+sub+"</text>":"")+"</g>";
+const P=v=>(v*100).toFixed(1)+"%";
+const mono=s=>"<span class='mono'>"+esc(s)+"</span>";
+const pairT=(rows,h)=>"<div class='tw' style='margin:0'><table><thead><tr><th>"+h[0]+"</th><th>"+h[1]+"</th></tr></thead><tbody>"+rows.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("")+"</tbody></table></div>";
+
+/* 1. seq2seq lengths */
+(function(){const X=[["turn on the red light","allume la lumière rouge"],["please call mom","appelle maman s'il te plaît"],["what is the weather in Paris tomorrow","quel temps fait-il à Paris demain"]];const svg=$("#sq-svg");
+function r(i){const a=X[i][0].split(" "),b=X[i][1].split(" ");const wI=Math.min(70,300/a.length),wO=Math.min(70,300/b.length);let s=AH;
+a.forEach((w,k)=>{s+=bx(10+k*(wI+4),20,wI,34,esc(w),false,a.length>5?10:12);});
+b.forEach((w,k)=>{s+=bx(420+k*(wO+4)-(b.length>4?20:0),150,wO,34,esc(w),true,b.length>5?10:12);});
+s+=bx(150,88,110,44,"Encoder",false,14)+bx(440,88,110,44,"Decoder",false,14)+ln(260,110,438,110)+"<text x='349' y='100' text-anchor='middle' font-size='11' fill='#6A5442'>meaning vector</text>"+ln(110,56,170,86)+ln(495,134,495,148);
+s+="<text x='10' y='14' font-size='12' fill='#6A5442'>English ("+a.length+" words)</text><text x='420' y='203' font-size='12' fill='#6A5442'>French ("+b.length+" words)</text>";svg.innerHTML=s;
+$("#sq-o").innerHTML="The input has <strong>"+a.length+"</strong> words and the output <strong>"+b.length+"</strong>: "+(a.length===b.length?"the same count here, but the words are not in the same order or one-to-one.":(b.length>a.length?"the French output is longer.":"the French output is shorter."));}
+mkTabs($("#sq-t"),X.map(x=>x[0]),r);})();
+
+/* types of MT */
+(function(){const T=[["By method","Rule-based (RBMT), statistical (SMT), neural (NMT), hybrid","This class"],["By languages","Bilingual (one pair), multilingual (one model, many languages)","English-French only vs 100 languages"],["By modality","Text-to-text, speech-to-text, speech-to-speech, image-to-text","Voice assistant, live subtitles, camera translation"],["By human involvement","Fully automatic, human post-edited","Chat support vs legal contracts"],["By domain","General, domain-specific","Web pages vs medical records"]];
+mkTabs($("#ty-t"),T.map(t=>t[0]),i=>{$("#ty-o").innerHTML="<div class='tw' style='margin:0'><table><tr><th>Types</th><td>"+T[i][1]+"</td></tr><tr><th>Example</th><td>"+T[i][2]+"</td></tr></table></div>";});})();
+
+/* corpus challenges */
+(function(){const C=[["Word-order swap","turn on the <b>red light</b>","allume la <b>lumière rouge</b>","The colour moves after the noun."],["Gender agreement","the <b>blue</b> lamp","la lampe <b>bleue</b>","The adjective changes form (bleu → bleue) to agree with a feminine noun."],["One-to-many","in the <b>bathroom</b>","dans la <b>salle de bain</b>","One English word becomes three French words."],["Jumping word","<b>please</b> call mom","appelle maman <b>s'il te plaît</b>","“Please” at the start becomes “s'il te plaît” at the end."]];
+mkTabs($("#co-t"),C.map(c=>c[0]),i=>{$("#co-o").innerHTML="<span class='mono'>"+C[i][1]+"</span> → <span class='mono'>"+C[i][2]+"</span><br><span style='font-size:15px;color:var(--muted,#6A5442)'>"+C[i][3]+"</span>";});
+$("#co-n").textContent=D.n.toLocaleString();$("#cs-b").innerHTML=D.smp.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("");
+const H={en:D.h_en_len,fr:D.h_fr_len};
+mkTabs($("#ln-t"),["English","French"],i=>{const k=i?"fr":"en",h=H[k],bins=[];for(let s=0;s<36;s+=2){let c=0;for(let l=s;l<s+2;l++)c+=h[l]||0;if(c)bins.push([s+"-"+(s+1)+" words",c]);}
+hbars("#ln-b",bins,null,v=>v,100);const L=D.len[k];$("#ln-o").innerHTML=(i?"French":"English")+": mean <strong>"+L[0].toFixed(1)+"</strong> words, min <strong>"+L[1]+"</strong>, max <strong>"+L[2]+"</strong>.";});
+const cc=(t,v)=>"<div class='card' style='margin:0'><div class='ctitle'>"+t+"</div><p style='margin:0'><strong style='font-size:22px'>"+v+"</strong></p></div>";
+$("#sp").innerHTML=cc("Split (pairs)","train "+D.split.train.toLocaleString()+" · val "+D.split.val+" · test "+D.split.test)+cc("Vocabulary size (incl. 4 special tokens)","English "+D.vs[0]+" · French "+D.vs[1])+cc("Padded shapes","source "+D.ex0[5].join(" × ")+" · decoder "+D.ex0[6].join(" × "));
+const e=D.ex0,en=e[0].split(" ");$("#sh-en").innerHTML="English: "+esc(e[0])+" → ids "+e[1].join(" ")+" …<br>French: "+esc(e[2]);
+function sh(){const k=+$("#sh-r").value;$("#sh-v").textContent=k+1;$("#sh-b").innerHTML=e[3].map((w,j)=>"<tr style='"+(j===k?"background:"+heat(.35):"")+"'><td>"+(j+1)+"</td><td>"+esc(w)+"</td><td>"+esc(e[4][j])+"</td></tr>").join("");
+$("#sh-o").innerHTML="At position "+(k+1)+" the decoder reads "+mono(e[3][k])+(k?" (everything before it too)":"")+" and must predict "+mono(e[4][k])+".";}
+$("#sh-r").addEventListener("input",sh);sh();})();
+
+/* eras */
+(function(){const E=[["1950s-1980s · RBMT","Written by linguists","A bilingual dictionary and a list of grammar rules, applied by the system."],["1990s-2014 · SMT","Counted from data","A table of phrase pairs with probabilities plus a language model, joined by a decoder."],["2014 onwards · NMT","Learned by a network","An encoder-decoder neural network trained end to end."]];
+mkTabs($("#er-t"),E.map(e=>e[0]),i=>{$("#er-o").innerHTML="<div class='callout tan' style='margin:8px 0 0'><strong class='k'>"+E[i][1]+"</strong><p style='margin:4px 0 0'>"+E[i][2]+"</p></div>";});
+mkTabs($("#rb-t"),D.rb.map(r=>r[0]),i=>{$("#rb-o").innerHTML="<p class='mono' style='margin:8px 0 2px'>"+esc(D.rb[i][0])+"</p><p class='mono' style='margin:0;font-size:18px'>→ "+esc(D.rb[i][1])+"</p>"+(i>=2?"<p style='margin:6px 0 0;color:#A02818'>Not correct French: the word-for-word fallback was used.</p>":"<p style='margin:6px 0 0;color:#4E5B3A'>Correct French: the rules cover this pattern.</p>");});
+mkTabs($("#sd-t"),D.smt.map(r=>r[0]),i=>{$("#sd-o").innerHTML="<p class='mono' style='margin:8px 0 2px'>"+esc(D.smt[i][0])+"</p><p class='mono' style='margin:0;font-size:18px'>→ "+esc(D.smt[i][1])+"</p>";});
+const W=Object.keys(D.ibm);mkTabs($("#ib-t"),W,i=>{hbars("#ib-b",D.ibm[W[i]].map(x=>[x[0],x[1]]),r=>r===null||r[0]===D.ibm[W[i]][0][0],v=>v.toFixed(2),110);});
+const PK=Object.keys(D.pt);$("#pt-n").textContent=D.ptn.toLocaleString();mkTabs($("#pt-t"),PK,i=>{hbars("#pt-b",D.pt[PK[i]],null,v=>v.toFixed(2),190);});
+$("#lm-a").textContent=D.lm[0];$("#lm-b").textContent=D.lm[1];
+const SM=[["Bilingual corpus","The sentence pairs. They feed word alignment."],["Word alignment & phrase table","IBM Model 1 (EM) alignments in both directions, intersected, then every consistent phrase pair is extracted with a probability."],["Language model P(f)","A bigram model over French text only. It scores how fluent a French sequence is."],["Decoder","Searches over ways of covering the English sentence, scoring phrase probability plus language model."]];
+nodes($("#sm-svg"),s=>node(0,s,10,100,130,50,"Bilingual corpus","pairs")+node(1,s,190,30,170,60,"Word alignment","→ phrase table")+node(2,s,190,160,170,60,"Language model","French-only text")+node(3,s,430,95,130,60,"Decoder","")+bx(600,105,100,40,"French",true,13)+ln(140,115,188,70)+ln(360,60,428,110)+ln(360,190,428,140)+ln(560,125,598,125)+"<text x='10' y='80' font-size='11' fill='#6A5442'>English sentence in →</text>",0,SM.map(x=>"<strong>"+x[0]+".</strong> "+x[1]),$("#sm-o"));
+const CM=[["Where knowledge comes from","Hand-written dictionaries and rules","Phrase tables and language model counted from corpora","Network weights learned from corpora"],["Data needed","Little data, a lot of expert time","Large bilingual corpus plus monolingual corpus","Very large bilingual corpus"],["Fluency of output","Often stiff and literal","Locally fluent, globally awkward","Usually the most fluent"],["Word order and agreement","Only for cases a rule covers","Within a phrase","Learned across the whole sentence"],["New sentence patterns","Poorly","Moderately","Best of the three"],["Components","Dictionary + rules","Translation model + language model + decoder, tuned separately","One model, trained end to end"],["Main weakness","Does not scale","Many parts, hard to maintain","Needs lots of data and compute; can produce fluent mistakes"]];
+mkTabs($("#cm-t"),CM.map(c=>c[0]),i=>{$("#cm-o").innerHTML="<div class='tw' style='margin:0'><table><tr><th>RBMT</th><td>"+CM[i][1]+"</td></tr><tr><th>SMT</th><td>"+CM[i][2]+"</td></tr><tr><th>NMT</th><td>"+CM[i][3]+"</td></tr></table></div>";});})();
+
+/* architecture */
+(function(){const A=["<strong>Encoder.</strong> Reads the source words one by one and updates a hidden state at every word. In our model: Embedding → LSTM.","<strong>Context vector.</strong> The encoder&#39;s final hidden state: a fixed-size summary of the whole source sentence. In our model: the final h and c of the LSTM.","<strong>Decoder.</strong> Starts from the context vector and writes the target sentence one word at a time. In our model: Embedding → LSTM → softmax over the French vocabulary. Each output word is fed back as the next input."];
+nodes($("#ar-svg"),s=>"<text x='10' y='20' font-size='12' fill='#6A5442'>English in</text>"+[0,1,2,3,4].map(k=>bx(10+k*62,30,56,30,["turn","on","the","red","light"][k],false,12)+ln(38+k*62,60,38+k*62,88)+bx(10+k*62,90,56,34,"LSTM",false,12)).join("")+[0,1,2,3].map(k=>ln(66+k*62,107,72+k*62,107)).join("")+node(0,s,10,140,308,26,"Encoder","",13)+node(1,s,350,86,110,44,"Context","h, c",13)+ln(318,107,348,107)+ln(460,107,500,107)+[0,1,2,3,4].map(k=>bx(500+k*44,90,40,34,"LSTM",false,10)+bx(500+k*44,186,40,26,["allu.","la","lum.","rou.","eos"][k],true,10)+ln(520+k*44,124,520+k*44,184)).join("")+node(2,s,500,140,216,26,"Decoder","",13)+"<text x='500' y='80' font-size='12' fill='#6A5442'>French out (fed back →)</text>",1,A,$("#ar-o"));
+const R=[["Simple RNN","hidden state h","none","Forgets quickly on long inputs"],["LSTM","hidden state h and cell state c","input, forget, output","Remembers longer, more parameters"],["GRU","hidden state h only","update, reset","Simpler, often about as good as LSTM"]];
+mkTabs($("#rn-t"),R.map(r=>r[0]),i=>{$("#rn-o").innerHTML="<div class='tw' style='margin:0'><table><tr><th>State passed between steps</th><td>"+R[i][1]+"</td></tr><tr><th>Gates</th><td>"+R[i][2]+"</td></tr><tr><th>Notes</th><td>"+R[i][3]+"</td></tr></table></div>";},1);
+$("#ar-p").textContent=D.params[0].toLocaleString();
+const T=["turn on the red light in the kitchen","allume la lumière rouge dans la cuisine"],F=T[1].split(" "),eos="<eos>";let mode=0;
+function ad(){const k=+$("#ad-r").value;$("#ad-v").textContent=(k+1)+" of "+(F.length+1);const inp=k===0?"<sos>":F[k-1],out=k<F.length?F[k]:eos;
+const fed=mode?"the correct previous word from the reference: "+mono(inp):"its own previous output: "+mono(inp);
+$("#ad-o").innerHTML="<p style='margin:8px 0'><span class='mono'>"+esc(F.slice(0,k).join(" "))+(k?" ":"")+"<b style='color:var(--rust,#B84A12)'>"+esc(out)+"</b></span></p><p style='margin:0'>Step "+(k+1)+": the decoder is given "+fed+" plus its recurrent state, and outputs "+mono(out)+(mode?". During training all positions are computed in parallel from the shifted reference.":". At inference it must wait for this output before step "+(k+2)+".")+"</p>";}
+mkTabs($("#ad-t"),["Inference (autoregressive)","Training (teacher forcing)"],i=>{mode=i;ad();});$("#ad-r").addEventListener("input",ad);ad();})();
+
+/* plain examples + training curves */
+(function(){$("#pe-b").innerHTML=D.pl_ex.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("");
+const a=D.ph.val_loss,b=D.ah.val_loss,W=700,H=260,L=56,Bm=40,n=Math.max(a.length,b.length);const all=a.concat(b),lo=Math.log10(Math.min(...all)),hi=Math.log10(Math.max(...all));
+const X=i=>L+i*(W-L-14)/(n-1),Y=v=>14+(hi-Math.log10(v))/(hi-lo)*(H-Bm-14);let s="";
+for(let p=Math.ceil(lo);p<=Math.floor(hi);p++){const y=Y(Math.pow(10,p));s+="<line x1='"+L+"' x2='"+(W-14)+"' y1='"+y+"' y2='"+y+"' stroke='#E3D6BC'/><text x='"+(L-6)+"' y='"+(y+4)+"' text-anchor='end' font-size='11' fill='#6A5442'>1e"+p+"</text>";}
+const pl=(d,c,dash)=>"<polyline fill='none' stroke='"+c+"' stroke-width='2.5' "+(dash?"stroke-dasharray='6 4'":"")+" points='"+d.map((v,i)=>X(i)+","+Y(v)).join(" ")+"'/>";
+s+=pl(a,"#9A7B4F",1)+pl(b,"#B84A12",0)+"<text x='"+(W/2)+"' y='"+(H-8)+"' text-anchor='middle' font-size='12' fill='#6A5442'>epoch</text><text x='"+(W-20)+"' y='"+(Y(a[a.length-1])-8)+"' text-anchor='end' font-size='12' fill='#6A5442'>plain (dashed)</text><text x='"+(W-20)+"' y='"+(Y(b[b.length-1])+16)+"' text-anchor='end' font-size='12' fill='#B84A12'>with attention</text>";
+$("#tc-svg").innerHTML=s;$("#tc-o").innerHTML="Both models ran "+a.length+" and "+b.length+" epochs. Best validation loss: plain <strong>"+Math.min(...a).toFixed(4)+"</strong>, attention <strong>"+Math.min(...b).toFixed(4)+"</strong>. (The class notebook printed 0.0314 and 0.0002.)";})();
+
+/* results */
+(function(){const R=D.res,K=Object.keys(R);$("#rs-n").textContent=D.split.test;
+function mk(tid,bid,keys,oid){mkTabs($(tid),["BLEU","Exact match"],i=>{const m=i?"exact match":"BLEU";hbars(bid,keys.map(k=>[k.replace(" (plain encoder-decoder)","").replace(" (phrase table + LM)","").replace(" (rules)",""),R[k][m]]),r=>r[0]==="NMT + attention",v=>v.toFixed(3),170);if(oid)$(oid).innerHTML=(i?"Exact match is strict: one wrong word makes the whole sentence wrong.":"BLEU gives partial credit for matching 1- to 4-word sequences.");});}
+mk("#rs-t","#rs-b",K.slice(0,3),"#rs-o");mk("#rs2-t","#rs2-b",K);
+function chart(el,series){const B=D.bl,W=700,H=290,L=46,Bm=44,gw=(W-L-10)/B.length;let s="";for(let v=0;v<=1;v+=.25){const y=34+(1-v)*(H-Bm-34);s+="<line x1='"+L+"' x2='"+(W-10)+"' y1='"+y+"' y2='"+y+"' stroke='#E3D6BC'/><text x='"+(L-6)+"' y='"+(y+4)+"' text-anchor='end' font-size='11' fill='#6A5442'>"+v.toFixed(2)+"</text>";}
+const bw=Math.min(60,gw/(series.length+1));B.forEach((r,i)=>{series.forEach((se,j)=>{const v=r[se.col],h=v*(H-Bm-34),x=L+i*gw+gw/2-bw*series.length/2+j*bw,y=H-Bm-h;s+="<rect x='"+x+"' y='"+y+"' width='"+(bw-4)+"' height='"+h+"' fill='"+se.c+"'"+(se.pat?" stroke='#7A3210' stroke-width='1.5'":"")+"><title>"+se.n+", "+r[0]+" words: "+v.toFixed(3)+"</title></rect><text x='"+(x+(bw-4)/2)+"' y='"+(y-4)+"' text-anchor='middle' font-size='11' fill='#38251A'>"+v.toFixed(2)+"</text>";});s+="<text x='"+(L+i*gw+gw/2)+"' y='"+(H-24)+"' text-anchor='middle' font-size='12' fill='#38251A'>"+r[0]+"</text><text x='"+(L+i*gw+gw/2)+"' y='"+(H-10)+"' text-anchor='middle' font-size='10' fill='#6A5442'>"+r[1]+" sentences</text>";});
+s+="<g font-size='12'>"+series.map((se,j)=>"<rect x='"+(L+j*190)+"' y='0' width='12' height='12' fill='"+se.c+"'/><text x='"+(L+j*190+17)+"' y='11' fill='#38251A'>"+se.n+"</text>").join("")+"</g>";
+el.innerHTML="<svg viewBox='0 0 "+W+" "+H+"' style='width:100%;height:auto' role='img' aria-label='Exact match by source sentence length'>"+s+"</svg>";}
+const SP={n:"plain encoder-decoder",col:2,c:"#9A7B4F"},SA={n:"with attention",col:3,c:"#B84A12"};
+mkTabs($("#bl-t"),["Plain","Plain vs attention"],i=>{chart($("#bl-svg-w"),i?[SP,SA]:[SP]);const B=D.bl;$("#bl-o").innerHTML="Plain model: <strong>"+P(B[0][2])+"</strong> exact match on 1-8 word sentences, falling to <strong>"+P(B[3][2])+"</strong> on 21-29 words."+(i?" With attention it is "+P(B[3][3])+" on 21-29 words.":"");});
+chart($("#bl2-svg"),[SP,SA]);
+const G=D.gal;mkTabs($("#gl-t"),G.map((g,i)=>"Example "+(i+1)),i=>{const g=G[i],r=g[1].split(" "),p=g[2].split(" ");const diff=p.map((w,j)=>w!==r[j]?"<b style='color:#A02818;text-decoration:underline'>"+esc(w)+"</b>":esc(w)).join(" ");$("#gl-o").innerHTML="<div class='tw' style='margin:8px 0 0'><table><tr><th>English</th><td>"+esc(g[0])+"</td></tr><tr><th>Reference</th><td>"+esc(g[1])+"</td></tr><tr><th>Plain model</th><td>"+diff+"</td></tr><tr><th>With attention</th><td>"+esc(g[3])+(g[3]===g[1]?" ✓":"")+"</td></tr></table></div>";});
+$("#at-p0").textContent=D.params[0].toLocaleString();$("#at-p1").textContent=D.params[1].toLocaleString();
+const AT=[["Plain LSTM encoder-decoder","Encoder returns only its final h and c. The decoder starts from them. One fixed-size context for the whole sentence."],["LSTM encoder-decoder with attention","Encoder returns all hidden states. The decoder starts from zeros, and at every output word the attention layer builds a new context vector from all encoder states. The output layer receives decoder state + context."]];
+mkTabs($("#at-t"),AT.map(a=>a[0]),i=>{$("#at-o").innerHTML="<p style='margin:8px 0 0'>"+AT[i][1]+"</p><p style='margin:6px 0 0'><strong>Parameters:</strong> "+D.params[i].toLocaleString()+"</p>";});
+const AW=[["Query q_t","The decoder's hidden state at output step t (“what am I about to write?”)"],["Keys and values h_1…h_S","All the encoder's hidden states, one per source word"],["Energy e_t,i","v⊤ tanh(W_q q_t + W_k h_i) (additive, the same family as in Class 9)"],["Alignment α_t,i","softmax over i of e_t,i: positive and summing to one over the source words"],["Context vector c_t","Σ_i α_t,i h_i, different for every output step"]];
+mkTabs($("#aw-t"),AW.map(a=>a[0]),i=>{$("#aw-o").innerHTML="<div class='callout tan' style='margin:8px 0 0'><strong class='k'>In NMT</strong><p style='margin:4px 0 0'>"+AW[i][1]+"</p></div>";});})();
+
+/* bottleneck, gradients, parallel */
+(function(){const bn=()=>{const n=+$("#bn-r").value;$("#bn-v").textContent=n;hbars("#bn-b",[["Source: "+n+" × 64",n*64],["Context: 96 + 96",192]],r=>r[0].startsWith("Context"),v=>v,160);$("#bn-o").innerHTML=n*64>192?"The decoder gets <strong>192</strong> numbers whether the sentence has 3 or 29 words; this sentence has <strong>"+(n*64).toLocaleString()+"</strong> embedding values.":"At this length the source barely exceeds the context size.";};$("#bn-r").addEventListener("input",bn);bn();
+const R=["0.9","1.0","1.5"];mkTabs($("#gn-t"),R.map(r=>"Weights radius "+r),i=>{const rows=D.gn.map(g=>[g[0]+" steps",g[i+1]]);const mx=Math.max(...rows.map(r=>r[1]));hbars("#gn-b",rows.map(r=>[r[0],Math.log10(r[1])+14]),null,null,110);
+$$("#gn-b .bar").forEach((b,k)=>{b.lastElementChild.textContent=rows[k][1].toExponential(1);});$("#gn-o").innerHTML="Bar length is on a log scale (values shown are ‖∂h<sub>T</sub>/∂h<sub>0</sub>‖). After 80 steps the first state&#39;s influence is only <strong>"+rows[4][1].toExponential(1)+"</strong>.";});
+const pa=()=>{const n=+$("#pa-r").value;$("#pa-v").textContent=n;$("#pa-b").innerHTML=[["RNN encoder: sequential steps",n],["RNN decoder: sequential steps",n],["Path length between first and last word",n]].map(r=>"<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>").join("");};$("#pa-r").addEventListener("input",pa);pa();})();
+
+/* heatmap */
+(function(){const A=D.al;let cur=0,row=-1;
+function r(){const a=A[cur];$("#hm-tr").innerHTML="Translation: <span class='mono'>"+esc(a.out.slice(0,-1).join(" "))+"</span>";
+let h="<thead><tr><th>French ↓ / English →</th>"+a.src.map(w=>"<th>"+esc(w)+"</th>").join("")+"</tr></thead><tbody>";
+a.out.forEach((w,i)=>{h+="<tr><th scope='row'><button type='button' class='tab' data-i='"+i+"' aria-selected='"+(i===row)+"' style='padding:2px 10px'>"+esc(w)+"</button></th>"+a.alpha[i].map((v,j)=>"<td style='background:"+heat(v)+";color:"+(v>.5?"#fff":"#38251A")+";text-align:center;font-size:12px' title='"+esc(w)+" → "+esc(a.src[j])+": "+v.toFixed(3)+"'>"+v.toFixed(2)+"</td>").join("")+"</tr>";});$("#hm-tb").innerHTML=h+"</tbody>";
+$$("#hm-tb button").forEach(b=>b.onclick=()=>{row=+b.dataset.i;r();});
+if(row>=0){hbars("#hm-b",a.src.map((w,j)=>[w,a.alpha[row][j]]),x=>x[1]===Math.max(...a.alpha[row]),v=>v.toFixed(3),110);const j=a.alpha[row].indexOf(Math.max(...a.alpha[row]));$("#hm-o").innerHTML="Writing <strong>"+esc(a.out[row])+"</strong>, the decoder looked mostly at <strong>"+esc(a.src[j])+"</strong> (weight "+a.alpha[row][j].toFixed(2)+"). Each row sums to 1.";}else{$("#hm-b").innerHTML="";$("#hm-o").textContent="Click a French word on the left to see its attention weights.";}}
+mkTabs($("#hm-t"),A.map(a=>a.src.join(" ")),i=>{cur=i;row=-1;r();});
+const a0=A[0];$("#sw-b").innerHTML=a0.out.map((w,t)=>{const j=a0.alpha[t].indexOf(Math.max(...a0.alpha[t]));return "<tr><td>"+esc(w)+"</td><td>"+esc(a0.src[j])+"</td><td>"+a0.alpha[t][j].toFixed(2)+"</td></tr>";}).join("");})();
+
+/* still missing */
+(function(){const M=[["Still sequential","The encoder LSTM reads word by word and the decoder writes word by word. Attention does not change the fact that step t waits for step t−1, so training on long text stays slow and cannot use parallel hardware well."],["Attention is an add-on, not the engine","All the actual “thinking” happens inside the recurrent states, which still have to carry information step by step; the attention only looks back at the results."],["Attention only crosses between the two languages","Words inside the English sentence do not attend to each other, and neither do the French ones. Relationships such as “which noun does this adjective describe” must still be squeezed through the recurrent state."],["Cost grows with length","Attention scores every (output step, source word) pair, so long inputs need a large matrix, on top of the sequential recurrent cost."]];
+mkTabs($("#ms-t"),M.map(m=>m[0]),i=>{$("#ms-o").innerHTML="<div class='callout tan' style='margin:8px 0 0'><p style='margin:0'>"+M[i][1]+"</p></div>";});
+const c=()=>{const n=+$("#cs2-r").value;$("#cs2-v").textContent=n;$("#cs2-b").innerHTML=[["RNN + attention: sequential steps",2*n],["RNN + attention: scores in the attention matrix",(n*n).toLocaleString()],["Attention-only encoder: sequential steps",1]].map(r=>"<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>").join("");};$("#cs2-r").addEventListener("input",c);c();})();
+})();
+</script></body></html>

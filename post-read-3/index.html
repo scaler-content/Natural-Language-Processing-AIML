@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLP: Reading the Room Post-Read</title>
+<style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.wchip.n{border-color:var(--rust);background:#EFD3BF;border-style:dashed}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.scatter circle,.scatter rect,.scatter path{cursor:pointer}
+input[type=range]{margin:4px 0 10px}
+.big{font:700 28px var(--serif);color:var(--orange)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font:700 12px var(--sans);border:1.5px solid var(--rust);color:var(--rust);margin:0 4px 0 0}
+.pill.ok{background:var(--rust);color:#fff}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 3</div>
+ <h1>Reading the Room: Lexicon-Based Sentiment and Emotion Analysis</h1>
+ <p>Measure sentiment and emotion in text using ready-made lexicons, and understand where lexicon methods work and where they fall short.</p>
+ <div class="chips"><span>VADER</span><span>TextBlob</span><span>NRC Emotion Lexicon</span><span>AFINN</span><span>Comparing lexicons</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#intro">Story</a></li><li><a href="#s1">1 · Sentiment</a></li><li><a href="#data">Dataset</a></li><li><a href="#prep">Preprocessing</a></li><li><a href="#vader">2 · VADER</a></li><li><a href="#tb">3 · TextBlob</a></li><li><a href="#nrc">4 · NRC</a></li><li><a href="#afinn">5 · AFINN</a></li><li><a href="#cmp">6 · Comparing</a></li><li><a href="#more">Not enough</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+
+<section class="sec" id="intro"><div class="story"><span class="num">The story · BrightPath Technologies</span>
+ <p>BrightPath Technologies is a 1,200-person software and services company. Every quarter, the People Analytics team collects anonymous employee reviews from an internal pulse survey and from public job sites. Nobody has ever read all of them. The CHRO has one request for Meera, the lead analyst:</p>
+ <blockquote>“Tell me how our people feel, which teams are struggling, and give me something I can put on one slide.”</blockquote>
+ <p style="margin:0">Meera has no labelled training data and no time to build a model. She does have <strong>lexicons</strong>: ready-made dictionaries where experts have already scored words for sentiment and emotion.</p></div></section>
+
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>Introduction to sentiment analysis</h2>
+ <p><strong>Sentiment analysis</strong> decides what attitude a piece of text expresses. In its simplest form, every text gets one of three labels.</p>
+ <div class="grid g3">
+  <div class="card" style="margin:0"><div class="ctitle">Positive</div><p style="margin:0">The writer is favourable.<br><em>“I love the mentorship program”</em></p></div>
+  <div class="card" style="margin:0"><div class="ctitle">Negative</div><p style="margin:0">The writer is unfavourable.<br><em>“Managers micromanage every commit”</em></p></div>
+  <div class="card" style="margin:0"><div class="ctitle">Neutral</div><p style="margin:0">No clear leaning, or a mix that balances out.<br><em>“Salary is average, the office is fine”</em></p></div></div>
+ <p style="margin-top:16px">Sentiment can also be a <strong>score</strong>, for example from −1 (very negative) to +1 (very positive). Scores let us rank, average, and track change over time.</p>
+ <h3>Business applications</h3>
+ <div class="card" id="apps"><div class="tabs" role="tablist" aria-label="Applications"></div><div class="ap" aria-live="polite"></div></div>
+ <p>Sentiment analysis answers one question: <em>how do people feel?</em> It does not tell us <em>why</em> — the limit reached at the end of this class.</p>
+ <h3>Two families of approaches</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">Lexicon-based (this class)</div><p style="margin:0">Look up each word in a dictionary of pre-scored words and combine the scores with simple rules.</p></div><div class="card" style="margin:0"><div class="ctitle">Machine-learning based (later)</div><p style="margin:0">Train a model on labelled examples so it learns the patterns itself.</p></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">📖</span><div><strong>Analogy.</strong> A lexicon is a <strong>pocket phrasebook</strong>. You do not understand the language, but you can look up each word and get its meaning quickly. It works for simple sentences; idioms and sarcasm trip it up, because the phrasebook has no idea who is speaking or why.</div></div>
+ <h3>How a lexicon method works</h3>
+ <div class="card" id="lexflow"><div class="flow" role="group" aria-label="Steps"></div><div class="lo callout tan" aria-live="polite" style="margin-bottom:0"></div></div>
+ <p>Try the example “The food was great but the service was awful”. In VADER's lexicon, “great” is stored as <strong>+3.1</strong> and “awful” as <strong>−2.0</strong>. VADER's “but” rule gives the clause after “but” more weight, and its compound score comes out at <strong>−0.35</strong> — Negative.</p>
+ <div class="tw"><table><thead><tr><th>Tool</th><th>What it stores</th><th>What you get back</th></tr></thead><tbody>
+  <tr><td><strong>VADER</strong></td><td>Word valence scores plus rules for caps, punctuation, negation, intensifiers</td><td>neg / neu / pos / compound</td></tr>
+  <tr><td><strong>TextBlob</strong></td><td>Mostly adjectives with polarity and subjectivity</td><td>polarity (−1 to +1), subjectivity (0 to 1)</td></tr>
+  <tr><td><strong>NRC Emotion Lexicon</strong></td><td>Words tagged with 8 emotions and 2 sentiments</td><td>counts per emotion category</td></tr>
+  <tr><td><strong>AFINN</strong></td><td>Words scored as integers from −5 to +5</td><td>a summed score</td></tr></tbody></table></div>
+ <details class="code"><summary>Show setup code</summary><pre><code>!pip install -q nltk textblob afinn nrclex pandas numpy matplotlib seaborn scikit-learn
+import nltk
+for pkg in ["vader_lexicon", "punkt", "punkt_tab", "stopwords", "wordnet", "omw-1.4"]:
+    nltk.download(pkg, quiet=True)
+
+from nltk.sentiment.vader import SentimentIntensityAnalyzer
+from textblob import TextBlob
+from afinn import Afinn
+from nrclex import NRCLex</code></pre></details>
+</section>
+
+<section class="sec" id="data"><span class="num">Meera's dataset</span><h2>Thirty reviews, four departments</h2>
+ <p>Meera exports 30 anonymous reviews from the pulse survey. Each has a department, a 1–5 star rating and free text — written the way people actually write: some sarcasm, some mixed feelings, some shouting in capitals.</p>
+ <p>The star rating is kept as a rough <strong>reference label</strong> (4–5 stars = Positive, 3 = Neutral, 1–2 = Negative) to check how well each lexicon agrees with how people rated their own experience. It is imperfect, but a useful sanity check. The lexicons never see it; in real projects you will often have no labels at all.</p>
+ <div class="card"><div class="ctitle">Star rating distribution</div><svg id="rdist" style="width:100%;height:auto" role="img"></svg>
+  <div class="tw"><table><thead><tr><th>Department</th><th>Reviews</th><th>Mean rating</th></tr></thead><tbody id="dtab"></tbody></table></div></div>
+</section>
+
+<section class="sec" id="prep"><span class="num">Preprocessing for lexicons</span><h2>Not one size fits all</h2>
+ <p>In Class 1 the recipe was aggressive: lowercase, strip punctuation, remove stop words, lemmatize. For lexicon sentiment that recipe needs care, because each tool reads different signals.</p>
+ <div class="tw"><table><thead><tr><th>Signal</th><th>Example</th><th>Who uses it</th></tr></thead><tbody>
+  <tr><td>Capitalisation</td><td>“GREAT” is stronger than “great”</td><td>VADER</td></tr><tr><td>Punctuation</td><td>“great!!!” is stronger than “great”</td><td>VADER</td></tr>
+  <tr><td>Negation words</td><td>“not happy” flips the meaning</td><td>VADER, TextBlob</td></tr><tr><td>Word form</td><td>“exhausted” vs “exhausting”</td><td>NRC (lemmatized lookup), AFINN</td></tr></tbody></table></div>
+ <div class="callout"><strong class="k">Common trap</strong><p>The standard NLTK stop-word list contains “not”, “no” and “nor”. Remove stop words blindly and “I am not happy” becomes “happy”.</p></div>
+ <p>Three versions of the text are prepared:</p>
+ <ul><li><code>text_light</code> — only whitespace and HTML cleanup. Used for <strong>VADER, TextBlob and AFINN</strong>.</li><li><code>text_words</code> — lowercase, letters only, lemmatized, stop words removed <em>except negations</em>. Used for <strong>NRC</strong>.</li><li><code>text_heavy</code> — the same, but negations removed too. Used only to show the damage.</li></ul>
+ <div class="card" id="prepbox"><div class="ctitle">“I am not happy with how releases are planned.” — VADER compound</div>
+  <div class="tabs" role="group" aria-label="Version"><button class="tab" data-v="0" aria-selected="true">Light</button><button class="tab" data-v="1" aria-selected="false">Words (negations kept)</button><button class="tab" data-v="2" aria-selected="false">Heavy (negations removed)</button></div>
+  <div class="mono" id="pv-txt"></div><p style="margin:8px 0 0"><span class="big" id="pv-sc"></span> <span id="pv-lab"></span></p><p id="pv-note" style="margin:6px 0 0"></p></div>
+ <p>Preprocessing is not a ritual to apply everywhere: pick it based on what the downstream tool reads.</p>
+ <details class="code"><summary>Show the cleaning functions</summary><pre><code>NEGATIONS = {"no", "nor", "not", "never"}
+
+def light_clean(text):
+    text = re.sub(r"&lt;[^&gt;]+&gt;", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+def word_clean(text, keep_negations=True):
+    text = text.lower()
+    text = text.replace("can't", "can not").replace("won't", "will not")
+    text = re.sub(r"n't\b", " not", text)
+    text = re.sub(r"[^a-z\s]", " ", text)
+    stops = STOP - NEGATIONS if keep_negations else STOP
+    tokens = [lemmatizer.lemmatize(t) for t in text.split() if t not in stops and len(t) &gt; 1]
+    return " ".join(tokens)</code></pre></details>
+</section>
+
+<section class="sec" id="vader"><span class="num">Section 2</span><h2>VADER</h2>
+ <p><strong>VADER</strong> (Valence Aware Dictionary and sEntiment Reasoner) is a rule-based tool built for short, informal text such as social posts and reviews. It has two parts: a <strong>lexicon</strong> of about 7,500 words and emoticons with valence scores from roughly −4 to +4, and a set of <strong>rules</strong> that adjust them — capitalisation, punctuation, degree modifiers (“very” boosts; “slightly” dampens), negation, and “but” (the clause after it carries more weight).</p>
+ <p><code>polarity_scores()</code> returns <code>neg</code>, <code>neu</code>, <code>pos</code> (proportions adding to about 1) and <code>compound</code>, one overall score from −1 to +1 — <strong>the number you usually use</strong>. The authors' thresholds: compound ≥ 0.05 Positive; ≤ −0.05 Negative; otherwise Neutral.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🍽️</span><div><strong>Analogy.</strong> A seasoned restaurant critic's checklist: it still scores individual dishes (words), but knows that shouting, exclamation marks and “but” change how much a comment really matters. It is not machine learning — just a lookup plus hand-written rules, which is why it is fast, transparent and easy to debug.</div></div>
+ <h3>Peek inside the lexicon</h3>
+ <div class="tw"><table><thead><tr><th>Word</th><th>great</th><th>good</th><th>terrible</th><th>toxic</th><th>micromanage</th></tr></thead><tbody><tr><td>Valence</td><td>3.1</td><td>1.9</td><td>−2.1</td><td>not in lexicon</td><td>not in lexicon</td></tr></tbody></table></div>
+ <p>Workplace words like “micromanage” may simply be unseen by the lexicon, so reviews that use them can be under-rated.</p>
+ <h3>The rules, one at a time</h3>
+ <div class="card" id="vr"><div class="tabs" role="group" aria-label="Rule" id="vr-tabs"></div>
+  <div id="vr-body" aria-live="polite"></div></div>
+ <div class="quiz" data-q="Quick Check 1. “The team is great” and “The team is GREAT!!!” contain the same dictionary word. Why does VADER score the second one higher?" data-a="2" data-opts='["It stems each word first, which turns GREAT into a stronger root form","It passes the text to a trained model that reads exclamation marks","Its rules boost intensity for capitalised words and exclamation marks","It averages dictionary scores over sentence length, which is shorter here"]' data-e="VADER adds rule-based intensity for ALL-CAPS words and exclamation marks on top of the word's lexicon score. It is not a trained model and it does not stem."></div>
+ <p>Rows 7 and 8 above contain exactly the same words yet differ, because of the “but” rule: the clause <em>after</em> “but” dominates, so the last-mentioned feeling wins.</p>
+ <div class="callout tan"><strong class="k">Clean lightly for VADER</strong><p>Stop-word removal can delete negations, and lowercasing deletes VADER's capitalisation signal. With only 30 reviews, small accuracy differences are noise; the mechanism is what matters.</p></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 1: teach VADER BrightPath's vocabulary</h4>
+  <p>BrightPath reviews are full of workplace words VADER may not know — “micromanage”, “burnout”, “on-call”, “mentorship”. You can extend VADER's dictionary directly through <code>sia.lexicon</code>.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to write a function that adds workplace-specific words and valence scores to <code>sia.lexicon</code>, and to explain VADER's valence range and how to choose a score for a new word. No retraining.</li><li><strong>Verify, do not trust:</strong> print <code>polarity_scores()</code> for reviews 4 and 28 before and after; check the direction; compare the AI's valence range with the lexicon values you saw; rerun the agreement check.</li><li><strong>Integrate:</strong> add a <code>vader_custom</code> column, label it, and compare its agreement with the star-rating label against <code>vader_light</code>.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> If you add 20 words based on only these 30 reviews, what risk do you introduce for reviews from a different company?</p></div>
+</section>
+
+<section class="sec" id="tb"><span class="num">Section 3</span><h2>TextBlob</h2>
+ <p><strong>TextBlob</strong> is a friendly wrapper around several NLP tools. Its default sentiment analyzer uses a lexicon of adjectives (and a few other words) with stored polarity and subjectivity values, plus simple handling of intensifiers and negation.</p>
+ <div class="tw"><table><thead><tr><th>Score</th><th>Range</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Polarity</strong></td><td>−1.0 to +1.0</td><td>How negative or positive the text is</td></tr><tr><td><strong>Subjectivity</strong></td><td>0.0 to 1.0</td><td>0 = objective and factual, 1 = personal opinion</td></tr></tbody></table></div>
+ <p>Subjectivity matters: “The office has 40 desks” and “The office is lovely” both look harmless, but only the second is an opinion.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🌡️</span><div><strong>Analogy.</strong> Polarity is the <strong>thermometer</strong> (hot or cold); subjectivity is the <strong>news-versus-editorial</strong> dial (reporting facts versus giving an opinion).</div></div>
+ <div class="callout tan"><strong class="k">Thresholds are a choice</strong><p>TextBlob's polarity values are usually smaller in magnitude than VADER's, so ±0.1 is used instead of ±0.05. Not a law of nature.</p></div>
+ <div class="tw"><table><thead><tr><th>Sentence</th><th>Polarity</th><th>Subjectivity</th></tr></thead><tbody>
+  <tr><td>The office has forty desks on the third floor.</td><td>0.000</td><td>0.000</td></tr><tr><td>The office is lovely.</td><td>0.500</td><td>0.750</td></tr><tr><td>The office is very lovely.</td><td>0.650</td><td>0.975</td></tr><tr><td>The office is not lovely.</td><td>−0.250</td><td>0.750</td></tr><tr><td>The manager is terrible and the hours are awful.</td><td>−1.000</td><td>1.000</td></tr><tr><td>Salary is average, nothing special either way.</td><td>0.104</td><td>0.486</td></tr></tbody></table></div>
+ <div class="quiz" data-q="Quick Check 2. A review gets a TextBlob polarity of 0.02 and a subjectivity of 0.05. What is the best reading of these numbers?" data-a="0" data-opts='["Mostly factual, objective wording with almost no positive or negative tone","Strongly emotional wording that is evenly balanced between praise and anger","Opinionated text that is mildly positive and written in a personal voice","Text with a clear negative tone that TextBlob could not process correctly"]' data-e="Polarity near 0 means no real positive or negative lean, and subjectivity near 0 means the text is factual rather than opinion-based."></div>
+ <h3>Polarity vs subjectivity of the 30 reviews</h3>
+ <p>Each mark is a review (shape and fill both encode the star-rating label). Hover for details; click to open it in the review inspector below.</p>
+ <div class="card"><svg id="scatter" class="scatter" style="width:100%;height:auto" role="img" aria-label="Scatter plot of TextBlob polarity versus subjectivity for 30 reviews"></svg>
+  <div class="tw"><table><thead><tr><th>Department</th><th>Mean polarity</th><th>Mean subjectivity</th><th>Mean star rating</th></tr></thead><tbody id="tbdept"></tbody></table></div>
+  <p style="margin:0" id="tbnote"></p></div>
+ <details class="reveal"><summary>Practice: which department has the highest share of Negative reviews according to VADER?</summary>
+  <p style="margin:8px 0">Create <code>vader_label</code>, group by department, take the mean of <code>is_negative</code>, sort descending. Result:</p><div class="mono" id="negshare"></div></details>
+</section>
+
+<section class="sec" id="nrc"><span class="num">Section 4</span><h2>NRC Emotion Lexicon</h2>
+ <p>So far the question was “positive or negative?”. People feel more than that: a burned-out employee and an angry employee are both negative, but need different responses. The <strong>NRC Emotion Lexicon</strong> tags words with <strong>eight emotions</strong> (from Plutchik's wheel) and <strong>two sentiments</strong>.</p>
+ <div class="card" id="plut"><div class="ctitle">Eight emotions + two sentiments · click one</div><div id="plut-btns" class="tabs"></div><div class="callout tan" id="plut-out" style="margin:0" aria-live="polite"></div></div>
+ <p>A single word can carry several tags — “scream” is tagged with anger, disgust, fear and surprise as well as negative. Unlike VADER, NRC gives <strong>counts</strong>: how many words fall into each category. Dividing by the total gives a <strong>frequency</strong> (share) that is easier to compare across texts of different lengths.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">💍</span><div><strong>Analogy.</strong> If VADER is a thermometer, NRC is a <strong>mood ring with ten colours</strong>: which feelings are present, not just whether the vibe is warm or cold.</div></div>
+ <div class="callout"><strong class="k">Limitations up front</strong><p>Purely word-based: no negation handling and no context — “not happy” still counts “happy” as joy. The lexicon is free for research and non-commercial use; check the licence before commercial use.</p></div>
+ <h3>Try it: tag a sentence</h3>
+ <div class="card" id="nrcbox"><label for="nrc-in">Sentence (lowercase words are looked up directly)</label><textarea id="nrc-in">i am proud of my team but anxious about the deadline and angry about the constant changes</textarea>
+  <div id="nrc-words" style="margin-top:10px"></div><div class="bars" id="nrc-bars"></div><p id="nrc-note" style="margin:8px 0 0;font-size:15px;color:var(--muted)">Lookup uses the NRC word list directly, without lemmatization.</p></div>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">“happy”</div><p style="margin:0">anticipation, joy, positive, trust</p></div><div class="card" style="margin:0"><div class="ctitle">“not happy”</div><p style="margin:0">Still anticipation, joy, positive, trust — “not” carries no tags, so NRC reports joy anyway.</p></div></div>
+ <div class="quiz" data-q="Quick Check 3. Which option correctly describes the categories in the NRC Emotion Lexicon?" data-a="3" data-opts='["Four emotions and three sentiment categories including a neutral class","Six basic emotions with a separate neutral and a mixed category","Ten emotions and no separate positive or negative sentiment category","Eight emotions plus two overall sentiments, positive and negative"]' data-e="NRC tags words with eight emotions (anger, anticipation, disgust, fear, joy, sadness, surprise, trust) and two sentiments (positive, negative). It has no neutral category."></div>
+ <h3>Emotion profile by department</h3>
+ <p>Share of each department's emotion words that fall in each emotion. Darker cells mean a larger share; the number is printed in every cell, so colour is not the only signal.</p>
+ <div class="card"><div class="tw"><table class="mat" id="heat"></table></div><p style="margin:0;font-size:14.5px;color:var(--muted)">Computed by direct NRC word lookup on each review's lowercase words (no lemmatization), so counts can differ slightly from a lemmatized run. Read the cells as a prompt for “what should I read next?”, not precise measurements.</p></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 2: a burnout-risk flag from NRC emotions</h4>
+  <p>Raw NRC counts favour long reviews, and many reviews contain no emotion words at all. Turn counts into a fair, comparable risk score.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to compute risk as the share of negative emotions (anger, fear, sadness, disgust) among all eight emotion words, handle zero emotion words without dividing by zero, and flag the top 20% as high risk.</li><li><strong>Verify, do not trust:</strong> read the top three and bottom three flagged reviews; test a review with no emotion words; test “not happy” and explain what NRC's no-negation limitation does to the score.</li><li><strong>Integrate:</strong> add <code>nrc_risk</code> and <code>high_risk</code>, show average risk by department, compare with the heatmap.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Would you let this flag trigger an HR intervention automatically, or only prompt a person to read the review? Why?</p></div>
+</section>
+
+<section class="sec" id="afinn"><span class="num">Section 5</span><h2>AFINN</h2>
+ <p><strong>AFINN</strong> is a simple list of English words, each with an integer score from <strong>−5 to +5</strong>, compiled by Finn Årup Nielsen: about 3,400 words in the current version plus a few multi-word entries such as “no fun”. It finds every lexicon word in the text and <strong>adds up</strong> the scores; a positive sum is positive, negative is negative, zero is neutral. Because the sum grows with length, you often <strong>normalise</strong> by word count.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧾</span><div><strong>Analogy.</strong> A <strong>shopping receipt</strong>: each word is a line item with a price and the total is the bill. Easy to audit, but it has no idea what you actually bought. That transparency makes it good for explaining results to non-technical stakeholders.</div></div>
+ <h3>Read the receipt</h3>
+ <div class="card" id="afbox"><label for="af-sel">Review</label><select id="af-sel"></select><div id="af-words" style="margin:12px 0"></div><p style="margin:0" id="af-total"></p></div>
+ <p>Look closely at review 4: AFINN scores “terrible” (−3), “leave” (−1) and also <strong>“commit” (+1)</strong> — in a software team that is a noun, not a good sign. “micromanage” contributes nothing because it is absent from the lexicon. Both are the domain-vocabulary problem.</p>
+ <div class="tw"><table><thead><tr><th>Phrase</th><th>As a phrase</th><th>Sum of the words</th></tr></thead><tbody><tr><td>“no fun”</td><td>−3</td><td>+3</td></tr><tr><td>“can't stand”</td><td>−3</td><td>0</td></tr></tbody></table></div>
+ <p>Multi-word entries show the whole is not always the sum of its parts.</p>
+ <div class="quiz" data-q="Quick Check 4. An AFINN review contains scored words worth +3, −2 and +1. What overall score does the afinn_sum method give?" data-a="1" data-opts='["+6, because only the positive words contribute to the total","+2, because the individual word scores are simply added together","0, because positive and negative words always cancel each other out","+0.67, because the package returns the average word score instead"]' data-e="AFINN's overall score is the sum of word scores: 3 + (−2) + 1 = +2. Dividing by length (afinn_norm) is a separate step we add ourselves."></div>
+ <h3>Raw sum vs length-normalised, by department</h3>
+ <div class="card"><div class="tabs" role="group" aria-label="Measure" id="afm"><button class="tab" data-m="sum" aria-selected="true">Mean raw sum</button><button class="tab" data-m="norm" aria-selected="false">Mean normalised</button></div><svg id="afchart" style="width:100%;height:auto" role="img"></svg></div>
+</section>
+
+<section class="sec" id="cmp"><span class="num">Section 6</span><h2>Comparing lexicons</h2>
+ <p>Four views of the same 30 reviews. To compare fairly, each tool's output is converted to the same three labels and measured against the star-rating reference.</p>
+ <div class="tw"><table><thead><tr><th>Tool</th><th>Decision rule</th></tr></thead><tbody><tr><td>VADER</td><td>compound ≥ 0.05 Positive, ≤ −0.05 Negative, else Neutral</td></tr><tr><td>TextBlob</td><td>polarity &gt; 0.1 Positive, &lt; −0.1 Negative, else Neutral</td></tr><tr><td>AFINN</td><td>sum &gt; 0 Positive, &lt; 0 Negative, 0 Neutral</td></tr><tr><td>NRC</td><td>(positive words − negative words) &gt; 0 Positive, &lt; 0 Negative, 0 Neutral</td></tr></tbody></table></div>
+ <h3>Thresholds are our decisions</h3>
+ <p>Move the sliders and watch agreement change. In a real project you would tune thresholds on a small labelled sample.</p>
+ <div class="card" id="thr"><div class="row"><div class="pane"><label for="t-v">VADER threshold ±<span id="t-vv"></span></label><input type="range" id="t-v" min="0" max="0.6" step="0.01" value="0.05"></div><div class="pane"><label for="t-t">TextBlob threshold ±<span id="t-tv"></span></label><input type="range" id="t-t" min="0" max="0.6" step="0.01" value="0.1"></div></div>
+  <div class="bars" id="agree"></div><p id="agree-note" style="margin:8px 0 0;font-size:15px;color:var(--muted)">Agreement with the star-rating label, out of 30 reviews. AFINN and NRC use fixed zero cut-offs. NRC here comes from direct word lookup without lemmatization.</p></div>
+ <h3>Where each tool goes wrong</h3>
+ <div class="card" id="cm"><div class="tabs" role="group" aria-label="Tool"><button class="tab" data-c="v" aria-selected="true">VADER</button><button class="tab" data-c="t" aria-selected="false">TextBlob</button><button class="tab" data-c="a" aria-selected="false">AFINN</button><button class="tab" data-c="n" aria-selected="false">NRC</button></div>
+  <div class="tw"><table class="mat" id="cm-t"></table></div><p id="cm-note" style="margin:0"></p></div>
+ <p>Neutral is hardest for lexicons: a review with a mix of mild praise and mild complaint tends to add up to something clearly positive or negative, and the lexicon scores flip easily around zero.</p>
+ <h3>Review inspector</h3>
+ <p>Pick any review and see every word each lexicon recognised, and what each tool concluded.</p>
+ <div class="card" id="insp"><label for="ir">Review</label><select id="ir"></select>
+  <div class="mono" id="ir-text" style="margin-top:10px"></div><div id="ir-words"></div><div class="tw"><table><thead><tr><th>Tool</th><th>Score</th><th>Label</th><th>Matches stars?</th></tr></thead><tbody id="ir-tb"></tbody></table></div><p id="ir-ref" style="margin:0"></p></div>
+ <div class="quiz" data-q="Quick Check 5. Why did all four lexicons misread the review “Great, another all-hands that could have been an email”?" data-a="0" data-opts='["They score words individually and cannot recognise sarcasm or irony","The review is too short for any lexicon to contain its words","They need a trained dataset of sarcastic reviews to be loaded first","Their dictionaries contain only negative words, so positives are missed"]' data-e="Lexicon methods look up word scores, so positive words like “great” and “love” push the score up regardless of the sarcastic intent."></div>
+ <h3>The sarcasm case</h3>
+ <div class="callout"><strong class="k">Review 7 · rated 2 stars (Negative)</strong><p>“Great, another all-hands that could have been an email. Love how every priority is urgent.”<br><strong>VADER +0.88 · TextBlob +0.65 · AFINN +5 · NRC net 0.</strong> “Great” and “love” are positive words; every lexicon read them literally. A human reads tone and context. Lexicons score words, not meaning.</p></div>
+ <h3>Reviews every lexicon misses</h3>
+ <div class="tw"><table><thead><tr><th>#</th><th>Text</th><th>Stars say</th><th>VADER</th><th>TextBlob</th><th>AFINN</th><th>NRC</th></tr></thead><tbody id="allwrong"></tbody></table></div>
+ <p>Five reviews are misread by all four. Voting cannot fix a shared blind spot.</p>
+ <div class="card"><h4 style="margin-top:0">AI Task 3: combine the lexicons with a voting ensemble</h4>
+  <p>No single lexicon was right on every review. Test whether a majority vote is more reliable.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> for a function returning the majority label per row, with a clear tie-breaking rule and an explanation of the choice.</li><li><strong>Verify, do not trust:</strong> compute the ensemble's agreement with <code>rating_label</code> and compare it with the best single lexicon; count ties; check review 7.</li><li><strong>Integrate:</strong> add <code>ensemble_label</code> and rerun the “all lexicons wrong” table.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Why can voting fix random errors but not a shared blind spot like sarcasm?</p></div>
+ <h3>Strengths, weaknesses and when to use each</h3>
+ <div class="tw"><table><thead><tr><th>Tool</th><th>Strengths</th><th>Weaknesses</th><th>Best used when</th></tr></thead><tbody>
+  <tr><td><strong>VADER</strong></td><td>Handles caps, punctuation, negation, intensifiers, “but”; one clean compound score; fast</td><td>Misses sarcasm; domain words (e.g. “micromanage”) may be unscored</td><td>Short, informal text: reviews, tweets, chat</td></tr>
+  <tr><td><strong>TextBlob</strong></td><td>Simple; gives subjectivity as well as polarity</td><td>Relies mostly on adjectives; many reviews land near zero</td><td>Quick baseline, or when separating fact from opinion matters</td></tr>
+  <tr><td><strong>NRC</strong></td><td>Ten categories, so you see which emotions are present</td><td>Word-level only; no negation; check licence for commercial use</td><td>Emotion profiling of groups of texts</td></tr>
+  <tr><td><strong>AFINN</strong></td><td>Transparent; every contribution can be listed; easy to extend</td><td>Small vocabulary; no rules beyond a few phrases</td><td>Explainable scoring and quick audits</td></tr></tbody></table></div>
+ <div class="callout tan"><strong class="k">Practical advice</strong><ul style="margin:6px 0 0;padding-left:20px"><li>Start with VADER for a fast overall score; add NRC when the question is about emotion.</li><li>Always read a sample of reviews where the tools disagree — that is where the insight (and the bugs) are.</li><li>Add domain words to the lexicon when you find systematic gaps.</li><li>Treat lexicon scores as a first pass, not ground truth.</li></ul></div>
+</section>
+
+<section class="sec" id="more"><span class="num">Why sentiment alone is not enough</span><h2>Unhappy about what?</h2>
+ <p>Meera now has a clean dashboard: overall sentiment, emotion profiles by department, and a list of the most negative reviews. The CHRO asks:</p>
+ <blockquote>“Fine, a lot of people are unhappy. But unhappy about what? Pay? Managers? Workload? Safety? Which one do I fix first?”</blockquote>
+ <p>Sentiment analysis tells you <strong>how</strong> people feel; it cannot tell you <strong>what</strong> they are talking about. The obvious shortcut — count the most common words in the Negative reviews — gives lots of words that do not organise themselves into clear themes. What is needed is a method that discovers recurring themes from the text itself, without anyone telling it what the themes are. That is the idea picked up next.</p>
+</section>
+
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li>Sentiment analysis assigns Positive, Negative or Neutral labels (or scores), with direct uses in HR, customer experience and brand monitoring.</li>
+   <li><strong>VADER</strong>: lexicon plus rules for capitalisation, punctuation, intensifiers, negation and “but”. Use <strong>compound</strong> with ±0.05.</li>
+   <li><strong>TextBlob</strong>: polarity (−1 to +1) and subjectivity (0 to 1).</li>
+   <li><strong>NRC</strong>: counts words in eight emotions and two sentiments — useful for group emotion profiles.</li>
+   <li><strong>AFINN</strong>: word scores from −5 to +5; the sum is the overall score.</li>
+   <li>Lexicons are fast and explainable but read words, not meaning: sarcasm, domain vocabulary and context are blind spots.</li>
+   <li>Match preprocessing to the tool: light for VADER and TextBlob; word-level (negations kept) for lookup-based tools.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Removing stop words blindly and deleting “not”, “no” and “nor”, which flips meaning.</li><li>Lowercasing and stripping punctuation before VADER, throwing away its intensity signals.</li><li>Using one tool's thresholds for another tool's scores.</li><li>Reading NRC counts for short texts as precise measurements.</li><li>Trusting a lexicon on a specialised domain without checking a sample.</li><li>Treating a sentiment score as an explanation: it says how people feel, never why.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · BrightPath</span>
+  <p>Meera presents three things to the CHRO: an overall sentiment score by department, an emotion profile that shows where fear and anger concentrate, and a list of reviews where the tools disagree, flagged for a human to read. She also notes honestly that sarcastic and domain-specific reviews are being misread.</p>
+  <p style="margin:0">The CHRO nods, then asks the question the lexicons cannot answer: what, specifically, are people unhappy about? Meera does not need another way to measure feeling. She needs a way to discover the subjects people keep raising.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 3 (Post-Read)</footer>
+<script>const DATA=[{"id": 1, "dept": "Engineering", "rating": 5, "ref": "Positive", "text": "Amazing team and very supportive manager. I learn something new every week and the flexible hours really help me stay balanced.", "vc": 0.8803, "vp": 0.397, "vn": 0.0, "vu": 0.603, "tp": 0.397, "ts": 0.639, "a": 9.0, "nw": 21, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 0, "sadness": 0, "surprise": 0, "trust": 1, "positive": 2, "negative": 0}, "words": [["Amazing", 2.8, 4.0, []], ["team", null, 0.0, ["trust"]], ["and", null, 0.0, []], ["very", null, 0.0, []], ["supportive", 1.2, 2.0, []], ["manager", null, 0.0, []], ["I", null, 0.0, []], ["learn", null, 0.0, ["positive"]], ["something", null, 0.0, []], ["new", null, 0.0, []], ["every", null, 0.0, []], ["week", null, 0.0, []], ["and", null, 0.0, []], ["the", null, 0.0, []], ["flexible", 0.9, 0.0, []], ["hours", null, 0.0, []], ["really", null, 0.0, []], ["help", 1.7, 2.0, []], ["me", null, 0.0, []], ["stay", null, 0.0, []], ["balanced", null, 1.0, ["positive"]]]}, {"id": 2, "dept": "Engineering", "rating": 4, "ref": "Positive", "text": "Good pay and interesting projects. The codebase is messy but leadership is open to fixing it.", "vc": 0.2144, "vp": 0.203, "vn": 0.157, "vu": 0.64, "tp": 0.25, "ts": 0.5, "a": 5.0, "nw": 16, "nrc": {"anger": 0, "anticipation": 2, "disgust": 1, "fear": 0, "joy": 2, "sadness": 0, "surprise": 1, "trust": 2, "positive": 3, "negative": 1}, "words": [["Good", 1.9, 3.0, ["anticipation", "joy", "positive", "surprise", "trust"]], ["pay", -0.4, -1.0, ["anticipation", "joy", "positive", "trust"]], ["and", null, 0.0, []], ["interesting", 1.7, 2.0, ["positive"]], ["projects", null, 0.0, []], ["The", null, 0.0, []], ["codebase", null, 0.0, []], ["is", null, 0.0, []], ["messy", -1.5, 0.0, ["disgust", "negative"]], ["but", null, 0.0, []], ["leadership", null, 1.0, []], ["is", null, 0.0, []], ["open", null, 0.0, []], ["to", null, 0.0, []], ["fixing", null, 0.0, []], ["it", null, 0.0, []]]}, {"id": 3, "dept": "Engineering", "rating": 2, "ref": "Negative", "text": "On-call rotation is exhausting and the deadlines keep shifting. I am not happy with how releases are planned.", "vc": -0.6703, "vp": 0.0, "vn": 0.256, "vu": 0.744, "tp": -0.4, "ts": 0.75, "a": 3.0, "nw": 18, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 0, "joy": 1, "sadness": 0, "surprise": 0, "trust": 1, "positive": 1, "negative": 0}, "words": [["On", null, 0.0, []], ["call", null, 0.0, []], ["rotation", null, 0.0, []], ["is", null, 0.0, []], ["exhausting", -1.5, 0.0, []], ["and", null, 0.0, []], ["the", null, 0.0, []], ["deadlines", null, 0.0, []], ["keep", null, 0.0, []], ["shifting", null, 0.0, []], ["I", null, 0.0, []], ["am", null, 0.0, []], ["not", null, 0.0, []], ["happy", 2.7, 3.0, ["anticipation", "joy", "positive", "trust"]], ["with", null, 0.0, []], ["how", null, 0.0, []], ["releases", null, 0.0, []], ["are", null, 0.0, []], ["planned", null, 0.0, []]]}, {"id": 4, "dept": "Engineering", "rating": 1, "ref": "Negative", "text": "Terrible planning. Managers micromanage every commit and nobody listens to feedback. I am planning to leave.", "vc": -0.2732, "vp": 0.113, "vn": 0.221, "vu": 0.667, "tp": -1.0, "ts": 1.0, "a": -3.0, "nw": 16, "nrc": {"anger": 1, "anticipation": 2, "disgust": 1, "fear": 1, "joy": 0, "sadness": 2, "surprise": 1, "trust": 2, "positive": 2, "negative": 2}, "words": [["Terrible", -2.1, -3.0, ["anger", "disgust", "fear", "negative", "sadness"]], ["planning", null, 0.0, ["anticipation", "positive", "trust"]], ["Managers", null, 0.0, []], ["micromanage", null, 0.0, []], ["every", null, 0.0, []], ["commit", 1.2, 1.0, []], ["and", null, 0.0, []], ["nobody", null, 0.0, []], ["listens", null, 0.0, []], ["to", null, 0.0, []], ["feedback", null, 0.0, []], ["I", null, 0.0, []], ["am", null, 0.0, []], ["planning", null, 0.0, ["anticipation", "positive", "trust"]], ["to", null, 0.0, []], ["leave", -0.2, -1.0, ["negative", "sadness", "surprise"]]]}, {"id": 5, "dept": "Engineering", "rating": 3, "ref": "Neutral", "text": "The work is okay. Salary is average, the office is fine, nothing special either way.", "vc": 0.1134, "vp": 0.206, "vn": 0.126, "vu": 0.668, "tp": 0.281, "ts": 0.493, "a": 2.0, "nw": 15, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 0, "joy": 2, "sadness": 0, "surprise": 0, "trust": 1, "positive": 2, "negative": 0}, "words": [["The", null, 0.0, []], ["work", null, 0.0, []], ["is", null, 0.0, []], ["okay", 0.9, 0.0, []], ["Salary", null, 0.0, ["anticipation", "joy", "positive", "trust"]], ["is", null, 0.0, []], ["average", null, 0.0, []], ["the", null, 0.0, []], ["office", null, 0.0, []], ["is", null, 0.0, []], ["fine", 0.8, 2.0, []], ["nothing", null, 0.0, []], ["special", 1.7, 0.0, ["joy", "positive"]], ["either", null, 0.0, []], ["way", null, 0.0, []]]}, {"id": 6, "dept": "Engineering", "rating": 5, "ref": "Positive", "text": "I love the mentorship program! Great learning culture and I feel trusted to own my projects.", "vc": 0.9134, "vp": 0.474, "vn": 0.0, "vu": 0.526, "tp": 0.675, "ts": 0.783, "a": 8.0, "nw": 16, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 1, "sadness": 0, "surprise": 0, "trust": 0, "positive": 3, "negative": 0}, "words": [["I", null, 0.0, []], ["love", 3.2, 3.0, ["joy", "positive"]], ["the", null, 0.0, []], ["mentorship", null, 0.0, []], ["program", null, 0.0, []], ["Great", 3.1, 3.0, []], ["learning", null, 0.0, ["positive"]], ["culture", null, 0.0, ["positive"]], ["and", null, 0.0, []], ["I", null, 0.0, []], ["feel", null, 0.0, []], ["trusted", 2.1, 2.0, []], ["to", null, 0.0, []], ["own", null, 0.0, []], ["my", null, 0.0, []], ["projects", null, 0.0, []]]}, {"id": 7, "dept": "Engineering", "rating": 2, "ref": "Negative", "text": "Great, another all-hands that could have been an email. Love how every priority is urgent.", "vc": 0.8779, "vp": 0.457, "vn": 0.0, "vu": 0.543, "tp": 0.65, "ts": 0.675, "a": 5.0, "nw": 15, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 1, "joy": 1, "sadness": 0, "surprise": 1, "trust": 0, "positive": 1, "negative": 1}, "words": [["Great", 3.1, 3.0, []], ["another", null, 0.0, []], ["all", null, 0.0, []], ["hands", null, 0.0, []], ["that", null, 0.0, []], ["could", null, 0.0, []], ["have", null, 0.0, []], ["been", null, 0.0, []], ["an", null, 0.0, []], ["email", null, 0.0, []], ["Love", 3.2, 3.0, ["joy", "positive"]], ["how", null, 0.0, []], ["every", null, 0.0, []], ["priority", null, 0.0, []], ["is", null, 0.0, []], ["urgent", 0.8, -1.0, ["anticipation", "fear", "negative", "surprise"]]]}, {"id": 8, "dept": "Sales", "rating": 4, "ref": "Positive", "text": "Excellent commissions and a motivating team. Targets are aggressive but fair and the leadership is honest.", "vc": 0.8898, "vp": 0.491, "vn": 0.054, "vu": 0.455, "tp": 0.767, "ts": 0.933, "a": 8.0, "nw": 16, "nrc": {"anger": 2, "anticipation": 0, "disgust": 1, "fear": 2, "joy": 2, "sadness": 1, "surprise": 0, "trust": 3, "positive": 3, "negative": 1}, "words": [["Excellent", 2.7, 3.0, ["joy", "positive", "trust"]], ["commissions", null, 0.0, []], ["and", null, 0.0, []], ["a", null, 0.0, []], ["motivating", 2.2, 2.0, []], ["team", null, 0.0, ["trust"]], ["Targets", null, 0.0, []], ["are", null, 0.0, []], ["aggressive", -0.6, -2.0, ["anger", "fear", "negative"]], ["but", null, 0.0, []], ["fair", 1.3, 2.0, ["positive"]], ["and", null, 0.0, []], ["the", null, 0.0, []], ["leadership", null, 1.0, []], ["is", null, 0.0, []], ["honest", 2.3, 2.0, ["anger", "disgust", "fear", "joy", "positive", "sadness", "trust"]]]}, {"id": 9, "dept": "Sales", "rating": 1, "ref": "Negative", "text": "Toxic pressure. Targets keep going up and the managers blame us when deals fall through. I dread Mondays.", "vc": -0.765, "vp": 0.0, "vn": 0.336, "vu": 0.664, "tp": 0.0, "ts": 0.0, "a": -8.0, "nw": 18, "nrc": {"anger": 1, "anticipation": 1, "disgust": 2, "fear": 1, "joy": 0, "sadness": 1, "surprise": 0, "trust": 0, "positive": 0, "negative": 5}, "words": [["Toxic", null, -3.0, ["disgust", "negative"]], ["pressure", -1.2, -1.0, ["negative"]], ["Targets", null, 0.0, []], ["keep", null, 0.0, []], ["going", null, 0.0, []], ["up", null, 0.0, []], ["and", null, 0.0, []], ["the", null, 0.0, []], ["managers", null, 0.0, []], ["blame", -1.4, -2.0, ["anger", "disgust", "negative"]], ["us", null, 0.0, []], ["when", null, 0.0, []], ["deals", null, 0.0, []], ["fall", null, 0.0, ["negative", "sadness"]], ["through", null, 0.0, []], ["I", null, 0.0, []], ["dread", -2.0, -2.0, ["anticipation", "fear", "negative"]], ["Mondays", null, 0.0, []]]}, {"id": 10, "dept": "Sales", "rating": 2, "ref": "Negative", "text": "Not a bad place on paper, but the incentives are unfair and promotions go to favourites.", "vc": -0.0708, "vp": 0.221, "vn": 0.188, "vu": 0.59, "tp": -0.075, "ts": 0.833, "a": -3.0, "nw": 16, "nrc": {"anger": 2, "anticipation": 0, "disgust": 2, "fear": 1, "joy": 0, "sadness": 2, "surprise": 0, "trust": 0, "positive": 0, "negative": 2}, "words": [["Not", null, 0.0, []], ["a", null, 0.0, []], ["bad", -2.5, -3.0, ["anger", "disgust", "fear", "negative", "sadness"]], ["place", null, 0.0, []], ["on", null, 0.0, []], ["paper", null, 0.0, []], ["but", null, 0.0, []], ["the", null, 0.0, []], ["incentives", 1.3, 0.0, []], ["are", null, 0.0, []], ["unfair", -2.1, -2.0, ["anger", "disgust", "negative", "sadness"]], ["and", null, 0.0, []], ["promotions", null, 0.0, []], ["go", null, 0.0, []], ["to", null, 0.0, []], ["favourites", null, 2.0, []]]}, {"id": 11, "dept": "Sales", "rating": 5, "ref": "Positive", "text": "Best sales team I have worked with. Proud of what we built and grateful for the support.", "vc": 0.9186, "vp": 0.5, "vn": 0.0, "vu": 0.5, "tp": 0.9, "ts": 0.65, "a": 10.0, "nw": 17, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 0, "joy": 1, "sadness": 0, "surprise": 0, "trust": 2, "positive": 2, "negative": 0}, "words": [["Best", 3.2, 3.0, []], ["sales", null, 0.0, []], ["team", null, 0.0, ["trust"]], ["I", null, 0.0, []], ["have", null, 0.0, []], ["worked", null, 0.0, []], ["with", null, 0.0, []], ["Proud", 2.1, 2.0, ["anticipation", "joy", "positive", "trust"]], ["of", null, 0.0, []], ["what", null, 0.0, []], ["we", null, 0.0, []], ["built", null, 0.0, []], ["and", null, 0.0, []], ["grateful", 2.0, 3.0, ["positive"]], ["for", null, 0.0, []], ["the", null, 0.0, []], ["support", 1.7, 2.0, []]]}, {"id": 12, "dept": "Sales", "rating": 3, "ref": "Neutral", "text": "Decent benefits. Travel is heavy. Training was helpful but the CRM tools are slow.", "vc": 0.4019, "vp": 0.236, "vn": 0.0, "vu": 0.764, "tp": -0.111, "ts": 0.522, "a": 4.0, "nw": 14, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 1, "sadness": 0, "surprise": 0, "trust": 1, "positive": 2, "negative": 0}, "words": [["Decent", null, 0.0, ["positive"]], ["benefits", 1.6, 2.0, []], ["Travel", null, 0.0, []], ["is", null, 0.0, []], ["heavy", null, 0.0, []], ["Training", null, 0.0, []], ["was", null, 0.0, []], ["helpful", 1.8, 2.0, ["joy", "positive", "trust"]], ["but", null, 0.0, []], ["the", null, 0.0, []], ["CRM", null, 0.0, []], ["tools", null, 0.0, []], ["are", null, 0.0, []], ["slow", null, 0.0, []]]}, {"id": 13, "dept": "Sales", "rating": 2, "ref": "Negative", "text": "The pay is not good and the workload is crazy. I feel undervalued.", "vc": -0.6377, "vp": 0.0, "vn": 0.383, "vu": 0.617, "tp": -0.475, "ts": 0.75, "a": -5.0, "nw": 13, "nrc": {"anger": 1, "anticipation": 2, "disgust": 0, "fear": 1, "joy": 2, "sadness": 1, "surprise": 1, "trust": 2, "positive": 2, "negative": 1}, "words": [["The", null, 0.0, []], ["pay", -0.4, -1.0, ["anticipation", "joy", "positive", "trust"]], ["is", null, 0.0, []], ["not", null, 0.0, []], ["good", 1.9, 3.0, ["anticipation", "joy", "positive", "surprise", "trust"]], ["and", null, 0.0, []], ["the", null, 0.0, []], ["workload", null, 0.0, []], ["is", null, 0.0, []], ["crazy", -1.4, -2.0, ["anger", "fear", "negative", "sadness"]], ["I", null, 0.0, []], ["feel", null, 0.0, []], ["undervalued", null, 0.0, []]]}, {"id": 14, "dept": "Customer Support", "rating": 1, "ref": "Negative", "text": "Customers scream at us all day and management does nothing. Burnout is real. Awful experience.", "vc": -0.6908, "vp": 0.0, "vn": 0.305, "vu": 0.695, "tp": -1.0, "ts": 1.0, "a": -5.0, "nw": 15, "nrc": {"anger": 2, "anticipation": 0, "disgust": 2, "fear": 2, "joy": 0, "sadness": 1, "surprise": 1, "trust": 2, "positive": 2, "negative": 2}, "words": [["Customers", null, 0.0, []], ["scream", -1.7, -2.0, ["anger", "disgust", "fear", "negative", "surprise"]], ["at", null, 0.0, []], ["us", null, 0.0, []], ["all", null, 0.0, []], ["day", null, 0.0, []], ["and", null, 0.0, []], ["management", null, 0.0, ["positive", "trust"]], ["does", null, 0.0, []], ["nothing", null, 0.0, []], ["Burnout", null, 0.0, []], ["is", null, 0.0, []], ["real", null, 0.0, ["positive", "trust"]], ["Awful", -2.0, -3.0, ["anger", "disgust", "fear", "negative", "sadness"]], ["experience", null, 0.0, []]]}, {"id": 15, "dept": "Customer Support", "rating": 2, "ref": "Negative", "text": "Shifts change without notice and I am always anxious about my schedule. Colleagues are kind though.", "vc": 0.34, "vp": 0.175, "vn": 0.103, "vu": 0.722, "tp": 0.175, "ts": 0.95, "a": 0.0, "nw": 16, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 2, "joy": 1, "sadness": 0, "surprise": 0, "trust": 1, "positive": 1, "negative": 1}, "words": [["Shifts", null, 0.0, []], ["change", null, 0.0, ["fear"]], ["without", null, 0.0, []], ["notice", null, 0.0, []], ["and", null, 0.0, []], ["I", null, 0.0, []], ["am", null, 0.0, []], ["always", null, 0.0, []], ["anxious", -1.0, -2.0, ["anticipation", "fear", "negative"]], ["about", null, 0.0, []], ["my", null, 0.0, []], ["schedule", null, 0.0, []], ["Colleagues", null, 0.0, []], ["are", null, 0.0, []], ["kind", 2.4, 2.0, ["joy", "positive", "trust"]], ["though", null, 0.0, []]]}, {"id": 16, "dept": "Customer Support", "rating": 4, "ref": "Positive", "text": "My team lead is wonderful and the training prepared me well. Wish the pay was better but I feel valued.", "vc": 0.8689, "vp": 0.478, "vn": 0.044, "vu": 0.478, "tp": 0.75, "ts": 0.75, "a": 7.0, "nw": 20, "nrc": {"anger": 0, "anticipation": 2, "disgust": 0, "fear": 0, "joy": 2, "sadness": 0, "surprise": 1, "trust": 4, "positive": 4, "negative": 0}, "words": [["My", null, 0.0, []], ["team", null, 0.0, ["trust"]], ["lead", null, 0.0, ["positive"]], ["is", null, 0.0, []], ["wonderful", 2.7, 4.0, ["joy", "positive", "surprise", "trust"]], ["and", null, 0.0, []], ["the", null, 0.0, []], ["training", null, 0.0, []], ["prepared", 0.9, 1.0, ["anticipation", "positive", "trust"]], ["me", null, 0.0, []], ["well", 1.1, 0.0, []], ["Wish", 1.7, 1.0, []], ["the", null, 0.0, []], ["pay", -0.4, -1.0, ["anticipation", "joy", "positive", "trust"]], ["was", null, 0.0, []], ["better", 1.9, 2.0, []], ["but", null, 0.0, []], ["I", null, 0.0, []], ["feel", null, 0.0, []], ["valued", 1.9, 0.0, []]]}, {"id": 17, "dept": "Customer Support", "rating": 3, "ref": "Neutral", "text": "Average job. Calls are repetitive. The break room is nice.", "vc": 0.2023, "vp": 0.219, "vn": 0.156, "vu": 0.625, "tp": 0.067, "ts": 0.55, "a": 3.0, "nw": 10, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 0, "joy": 0, "sadness": 0, "surprise": 1, "trust": 1, "positive": 1, "negative": 1}, "words": [["Average", null, 0.0, []], ["job", null, 0.0, ["positive"]], ["Calls", null, 0.0, ["anticipation", "negative", "trust"]], ["are", null, 0.0, []], ["repetitive", -1.0, 0.0, []], ["The", null, 0.0, []], ["break", null, 0.0, ["surprise"]], ["room", null, 0.0, []], ["is", null, 0.0, []], ["nice", 1.8, 3.0, []]]}, {"id": 18, "dept": "Customer Support", "rating": 5, "ref": "Positive", "text": "Friendly colleagues, fair management and clear growth path. I am genuinely happy here.", "vc": 0.9246, "vp": 0.643, "vn": 0.0, "vu": 0.357, "tp": 0.494, "ts": 0.696, "a": 10.0, "nw": 13, "nrc": {"anger": 0, "anticipation": 2, "disgust": 0, "fear": 0, "joy": 2, "sadness": 0, "surprise": 0, "trust": 3, "positive": 5, "negative": 0}, "words": [["Friendly", 2.2, 2.0, ["anticipation", "joy", "positive", "trust"]], ["colleagues", null, 0.0, []], ["fair", 1.3, 2.0, ["positive"]], ["management", null, 0.0, ["positive", "trust"]], ["and", null, 0.0, []], ["clear", 1.6, 1.0, []], ["growth", 1.6, 2.0, ["positive"]], ["path", null, 0.0, []], ["I", null, 0.0, []], ["am", null, 0.0, []], ["genuinely", null, 0.0, []], ["happy", 2.7, 3.0, ["anticipation", "joy", "positive", "trust"]], ["here", null, 0.0, []]]}, {"id": 19, "dept": "Customer Support", "rating": 1, "ref": "Negative", "text": "This place is NOT good for your mental health!!! Unrealistic quotas and zero respect.", "vc": 0.3757, "vp": 0.216, "vn": 0.131, "vu": 0.653, "tp": -0.348, "ts": 0.6, "a": 0.0, "nw": 14, "nrc": {"anger": 0, "anticipation": 2, "disgust": 0, "fear": 0, "joy": 2, "sadness": 0, "surprise": 1, "trust": 2, "positive": 2, "negative": 0}, "words": [["This", null, 0.0, []], ["place", null, 0.0, []], ["is", null, 0.0, []], ["NOT", null, 0.0, []], ["good", 1.9, 3.0, ["anticipation", "joy", "positive", "surprise", "trust"]], ["for", null, 0.0, []], ["your", null, 0.0, []], ["mental", null, 0.0, []], ["health", null, 0.0, []], ["Unrealistic", null, 0.0, []], ["quotas", null, 0.0, []], ["and", null, 0.0, []], ["zero", null, 0.0, []], ["respect", 2.1, 2.0, ["anticipation", "joy", "positive", "trust"]]]}, {"id": 20, "dept": "Operations", "rating": 4, "ref": "Positive", "text": "Stable job with great benefits. Processes are well documented and supervisors are approachable.", "vc": 0.875, "vp": 0.55, "vn": 0.0, "vu": 0.45, "tp": 0.8, "ts": 0.75, "a": 7.0, "nw": 13, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 0, "sadness": 0, "surprise": 0, "trust": 1, "positive": 2, "negative": 0}, "words": [["Stable", 1.2, 2.0, ["positive", "trust"]], ["job", null, 0.0, ["positive"]], ["with", null, 0.0, []], ["great", 3.1, 3.0, []], ["benefits", 1.6, 2.0, []], ["Processes", null, 0.0, []], ["are", null, 0.0, []], ["well", 1.1, 0.0, []], ["documented", null, 0.0, []], ["and", null, 0.0, []], ["supervisors", null, 0.0, []], ["are", null, 0.0, []], ["approachable", null, 0.0, []]]}, {"id": 21, "dept": "Operations", "rating": 2, "ref": "Negative", "text": "Outdated systems and slow approvals. I waste hours waiting for sign-offs and morale is low.", "vc": -0.5994, "vp": 0.0, "vn": 0.274, "vu": 0.726, "tp": -0.225, "ts": 0.333, "a": -1.0, "nw": 15, "nrc": {"anger": 0, "anticipation": 0, "disgust": 1, "fear": 0, "joy": 0, "sadness": 0, "surprise": 0, "trust": 0, "positive": 0, "negative": 1}, "words": [["Outdated", null, 0.0, []], ["systems", null, 0.0, []], ["and", null, 0.0, []], ["slow", null, 0.0, []], ["approvals", null, 0.0, []], ["I", null, 0.0, []], ["waste", -1.8, -1.0, ["disgust", "negative"]], ["hours", null, 0.0, []], ["waiting", null, 0.0, []], ["for", null, 0.0, []], ["sign", null, 0.0, []], ["offs", null, 0.0, []], ["and", null, 0.0, []], ["morale", null, 0.0, []], ["is", null, 0.0, []], ["low", -1.1, 0.0, []]]}, {"id": 22, "dept": "Operations", "rating": 3, "ref": "Neutral", "text": "Fine for the first couple of years. Not much to dislike, not much to be excited about.", "vc": 0.658, "vp": 0.313, "vn": 0.0, "vu": 0.687, "tp": 0.095, "ts": 0.446, "a": 3.0, "nw": 17, "nrc": {"anger": 1, "anticipation": 1, "disgust": 1, "fear": 0, "joy": 1, "sadness": 0, "surprise": 1, "trust": 1, "positive": 1, "negative": 1}, "words": [["Fine", 0.8, 2.0, []], ["for", null, 0.0, []], ["the", null, 0.0, []], ["first", null, 0.0, []], ["couple", null, 0.0, []], ["of", null, 0.0, []], ["years", null, 0.0, []], ["Not", null, 0.0, []], ["much", null, 0.0, []], ["to", null, 0.0, []], ["dislike", -1.6, -2.0, ["anger", "disgust", "negative"]], ["not", null, 0.0, []], ["much", null, 0.0, []], ["to", null, 0.0, []], ["be", null, 0.0, []], ["excited", 1.4, 3.0, ["anticipation", "joy", "positive", "surprise", "trust"]], ["about", null, 0.0, []]]}, {"id": 23, "dept": "Operations", "rating": 5, "ref": "Positive", "text": "Fantastic work-life balance and honest communication. I trust my manager and enjoy coming to work.", "vc": 0.9246, "vp": 0.549, "vn": 0.0, "vu": 0.451, "tp": 0.467, "ts": 0.767, "a": 9.0, "nw": 15, "nrc": {"anger": 1, "anticipation": 2, "disgust": 1, "fear": 1, "joy": 2, "sadness": 1, "surprise": 0, "trust": 4, "positive": 3, "negative": 0}, "words": [["Fantastic", 2.6, 4.0, []], ["work", null, 0.0, []], ["life", null, 0.0, []], ["balance", null, 0.0, ["positive"]], ["and", null, 0.0, []], ["honest", 2.3, 2.0, ["anger", "disgust", "fear", "joy", "positive", "sadness", "trust"]], ["communication", null, 0.0, ["trust"]], ["I", null, 0.0, []], ["trust", 2.3, 1.0, ["trust"]], ["my", null, 0.0, []], ["manager", null, 0.0, []], ["and", null, 0.0, []], ["enjoy", 2.2, 2.0, ["anticipation", "joy", "positive", "trust"]], ["coming", null, 0.0, ["anticipation"]], ["to", null, 0.0, []], ["work", null, 0.0, []]]}, {"id": 24, "dept": "Operations", "rating": 1, "ref": "Negative", "text": "I hate the constant reorganisations. Every quarter a new boss and nobody knows who decides what.", "vc": -0.5719, "vp": 0.0, "vn": 0.198, "vu": 0.802, "tp": -0.221, "ts": 0.563, "a": -3.0, "nw": 16, "nrc": {"anger": 1, "anticipation": 0, "disgust": 1, "fear": 1, "joy": 0, "sadness": 1, "surprise": 0, "trust": 1, "positive": 1, "negative": 1}, "words": [["I", null, 0.0, []], ["hate", -2.7, -3.0, ["anger", "disgust", "fear", "negative", "sadness"]], ["the", null, 0.0, []], ["constant", null, 0.0, ["positive", "trust"]], ["reorganisations", null, 0.0, []], ["Every", null, 0.0, []], ["quarter", null, 0.0, []], ["a", null, 0.0, []], ["new", null, 0.0, []], ["boss", null, 0.0, []], ["and", null, 0.0, []], ["nobody", null, 0.0, []], ["knows", null, 0.0, []], ["who", null, 0.0, []], ["decides", null, 0.0, []], ["what", null, 0.0, []]]}, {"id": 25, "dept": "Operations", "rating": 2, "ref": "Negative", "text": "The warehouse safety checks are ignored when we are behind schedule. It scares me.", "vc": -0.2263, "vp": 0.151, "vn": 0.254, "vu": 0.595, "tp": -0.4, "ts": 0.7, "a": -1.0, "nw": 14, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 0, "sadness": 0, "surprise": 0, "trust": 0, "positive": 0, "negative": 0}, "words": [["The", null, 0.0, []], ["warehouse", null, 0.0, []], ["safety", 1.8, 1.0, []], ["checks", null, 0.0, []], ["are", null, 0.0, []], ["ignored", -1.3, -2.0, []], ["when", null, 0.0, []], ["we", null, 0.0, []], ["are", null, 0.0, []], ["behind", null, 0.0, []], ["schedule", null, 0.0, []], ["It", null, 0.0, []], ["scares", -1.4, 0.0, []], ["me", null, 0.0, []]]}, {"id": 26, "dept": "Engineering", "rating": 4, "ref": "Positive", "text": "I wouldn't say it's perfect, but it's good. The hybrid policy is a real plus.", "vc": 0.4312, "vp": 0.204, "vn": 0.106, "vu": 0.69, "tp": 0.633, "ts": 0.633, "a": 6.0, "nw": 15, "nrc": {"anger": 0, "anticipation": 2, "disgust": 0, "fear": 0, "joy": 2, "sadness": 0, "surprise": 1, "trust": 4, "positive": 3, "negative": 0}, "words": [["I", null, 0.0, []], ["wouldn't", null, 0.0, []], ["say", null, 0.0, []], ["it's", null, 0.0, []], ["perfect", 2.7, 3.0, ["anticipation", "joy", "positive", "trust"]], ["but", null, 0.0, []], ["it's", null, 0.0, []], ["good", 1.9, 3.0, ["anticipation", "joy", "positive", "surprise", "trust"]], ["The", null, 0.0, []], ["hybrid", null, 0.0, []], ["policy", null, 0.0, ["trust"]], ["is", null, 0.0, []], ["a", null, 0.0, []], ["real", null, 0.0, ["positive", "trust"]], ["plus", null, 0.0, []]]}, {"id": 27, "dept": "Sales", "rating": 4, "ref": "Positive", "text": "Not bad at all. The team is helpful and the bonus structure is clear.", "vc": 0.8945, "vp": 0.54, "vn": 0.0, "vu": 0.46, "tp": 0.225, "ts": 0.525, "a": 0.0, "nw": 14, "nrc": {"anger": 1, "anticipation": 1, "disgust": 1, "fear": 1, "joy": 2, "sadness": 1, "surprise": 1, "trust": 3, "positive": 3, "negative": 1}, "words": [["Not", null, 0.0, []], ["bad", -2.5, -3.0, ["anger", "disgust", "fear", "negative", "sadness"]], ["at", null, 0.0, []], ["all", null, 0.0, []], ["The", null, 0.0, []], ["team", null, 0.0, ["trust"]], ["is", null, 0.0, []], ["helpful", 1.8, 2.0, ["joy", "positive", "trust"]], ["and", null, 0.0, []], ["the", null, 0.0, []], ["bonus", 2.5, 0.0, ["anticipation", "joy", "positive", "surprise"]], ["structure", null, 0.0, ["positive", "trust"]], ["is", null, 0.0, []], ["clear", 1.6, 1.0, []]]}, {"id": 28, "dept": "Customer Support", "rating": 2, "ref": "Negative", "text": "The job kills my energy. Back-to-back calls, no time to breathe, and the tools crash daily.", "vc": -0.743, "vp": 0.093, "vn": 0.373, "vu": 0.533, "tp": 0.0, "ts": 0.0, "a": -6.0, "nw": 16, "nrc": {"anger": 0, "anticipation": 3, "disgust": 0, "fear": 1, "joy": 0, "sadness": 1, "surprise": 1, "trust": 1, "positive": 1, "negative": 2}, "words": [["The", null, 0.0, []], ["job", null, 0.0, ["positive"]], ["kills", -2.5, -3.0, []], ["my", null, 0.0, []], ["energy", 1.1, 0.0, []], ["Back", null, 0.0, []], ["to", null, 0.0, []], ["back", null, 0.0, []], ["calls", null, 0.0, ["anticipation", "negative", "trust"]], ["no", -1.2, -1.0, []], ["time", null, 0.0, ["anticipation"]], ["to", null, 0.0, []], ["breathe", null, 0.0, []], ["and", null, 0.0, []], ["the", null, 0.0, []], ["tools", null, 0.0, []], ["crash", -1.7, -2.0, ["fear", "negative", "sadness", "surprise"]], ["daily", null, 0.0, ["anticipation"]]]}, {"id": 29, "dept": "Operations", "rating": 5, "ref": "Positive", "text": "Honestly, the best employer I have had. Respectful, transparent, and they actually deliver on promises.", "vc": 0.9153, "vp": 0.538, "vn": 0.0, "vu": 0.462, "tp": 0.525, "ts": 0.5, "a": 4.0, "nw": 15, "nrc": {"anger": 0, "anticipation": 0, "disgust": 0, "fear": 0, "joy": 0, "sadness": 0, "surprise": 0, "trust": 1, "positive": 1, "negative": 0}, "words": [["Honestly", 2.0, 0.0, []], ["the", null, 0.0, []], ["best", 3.2, 3.0, []], ["employer", null, 0.0, []], ["I", null, 0.0, []], ["have", null, 0.0, []], ["had", null, 0.0, []], ["Respectful", 2.0, 0.0, ["positive", "trust"]], ["transparent", null, 0.0, []], ["and", null, 0.0, []], ["they", null, 0.0, []], ["actually", null, 0.0, []], ["deliver", null, 0.0, []], ["on", null, 0.0, []], ["promises", 1.6, 1.0, []]]}, {"id": 30, "dept": "Engineering", "rating": 3, "ref": "Neutral", "text": "Pay is fair. Work is challenging. Management is sometimes helpful and sometimes absent.", "vc": 0.6486, "vp": 0.392, "vn": 0.082, "vu": 0.526, "tp": 0.6, "ts": 0.95, "a": 3.0, "nw": 13, "nrc": {"anger": 0, "anticipation": 1, "disgust": 0, "fear": 0, "joy": 2, "sadness": 1, "surprise": 0, "trust": 3, "positive": 4, "negative": 1}, "words": [["Pay", -0.4, -1.0, ["anticipation", "joy", "positive", "trust"]], ["is", null, 0.0, []], ["fair", 1.3, 2.0, ["positive"]], ["Work", null, 0.0, []], ["is", null, 0.0, []], ["challenging", 0.6, 0.0, []], ["Management", null, 0.0, ["positive", "trust"]], ["is", null, 0.0, []], ["sometimes", null, 0.0, []], ["helpful", 1.8, 2.0, ["joy", "positive", "trust"]], ["and", null, 0.0, []], ["sometimes", null, 0.0, []], ["absent", null, 0.0, ["negative", "sadness"]]]}];
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+
+const EM=["anger","anticipation","disgust","fear","joy","sadness","surprise","trust"];
+const lab=r=>r<=2?"Negative":r===3?"Neutral":"Positive";
+const sg=(x,t)=>x>t?"Positive":x<-t?"Negative":"Neutral";
+const f2=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(2);
+const nnet=d=>d.nrc.positive-d.nrc.negative;
+const LB={v:(d,t)=>sg(d.vc,t),t:(d,t)=>sg(d.tp,t),a:d=>sg(d.a,0),n:d=>sg(nnet(d),0)};
+const DEPTS=[...new Set(DATA.map(d=>d.dept))];
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+
+/* apps, flow */
+(function(){const A=[["HR & People Analytics","Track morale by department and over time; spot attrition risk early."],["Customer experience","Monitor product reviews, support tickets and social media mentions."],["Brand & market monitoring","See how people react to a launch or a pricing change."],["Finance","Gauge tone in earnings-call transcripts and news headlines."]];
+ const r=$("#apps"),tl=$(".tabs",r);A.forEach(a=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=a[0];tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));$(".ap",r).innerHTML="<p style='margin:0'>"+a[1]+"</p>";};});$(".tab",tl).click();
+ const S=[["Split","Split the text into words."],["Look up","Look up each word in the lexicon. Each word has a stored score, a category, or both."],["Combine","Combine the scores: sum, average, or a rule-based formula."],["Threshold","Convert the final number into a label using a threshold."]];
+ const fl=$("#lexflow .flow");S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0];b.onclick=()=>go(i);fl.appendChild(b);});
+ function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("#lexflow .lo").innerHTML="<p style='margin:0'><strong>Step "+(i+1)+".</strong> "+S[i][1]+(i===1?" Example: great → +3.1, awful → −2.0.":i===3?" VADER: compound ≥ 0.05 → Positive; ≤ −0.05 → Negative.":"")+"</p>";}go(0);})();
+
+/* data */
+(function(){const c=[1,2,3,4,5].map(r=>DATA.filter(d=>d.rating===r).length),svg=$("#rdist"),W=520,H=200,mx=Math.max(...c);svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","Star rating counts: "+c.map((v,i)=>(i+1)+" stars "+v).join(", "));
+ let h="";c.forEach((v,i)=>{const bh=v/mx*(H-60),x=40+i*90;h+="<rect x='"+x+"' y='"+(H-34-bh)+"' width='56' height='"+bh+"' rx='4' fill='#E07B39'/><text x='"+(x+28)+"' y='"+(H-40-bh)+"' text-anchor='middle' font-size='14' font-weight='700' fill='#38251A'>"+v+"</text><text x='"+(x+28)+"' y='"+(H-12)+"' text-anchor='middle' font-size='13' fill='#6A5442'>"+(i+1)+" ★</text>";});svg.innerHTML=h;
+ $("#dtab").innerHTML=DEPTS.map(d=>{const g=DATA.filter(x=>x.dept===d);return "<tr><td>"+d+"</td><td>"+g.length+"</td><td>"+mean(g.map(x=>x.rating)).toFixed(2)+"</td></tr>";}).join("");})();
+
+/* prep */
+(function(){const V=[["I am not happy with how releases are planned.",-0.4585,"Negation intact: VADER sees “not happy” and flips it."],["not happy releases planned",-0.4585,"Stop words gone but “not” kept: the negative reading survives."],["happy releases planned",0.5719,"“not” was deleted as a stop word, so a complaint now reads as praise."]];
+ function r(i){const v=V[i];$("#pv-txt").textContent=v[0];$("#pv-sc").textContent=f2(v[1]);$("#pv-lab").innerHTML="<span class='pill "+(v[1]<0?"ok":"")+"'>"+(v[1]<0?"Negative":"Positive")+"</span>";$("#pv-note").textContent=v[2];}
+ tabs($("#prepbox"),".tab",b=>r(+b.dataset.v));r(0);})();
+
+/* vader rules */
+(function(){const T=[["The team is great",0,.423,.577,.6249],["The team is GREAT",0,.383,.617,.7034],["The team is great!!!",0,.376,.624,.7163],["The team is very great",0,.477,.523,.659],["The team is slightly great",0,.512,.488,.5868],["The team is not great",.452,.548,0,-.5096],["The team is great, but the pay is terrible",.402,.42,.178,-.4939],["The pay is terrible, but the team is great",.218,.403,.379,.6597]];
+ const R=[["Baseline",[0]],["Capitalisation",[0,1]],["Punctuation",[0,2]],["Degree modifiers",[0,3,4]],["Negation",[0,5]],["“But” rule",[6,7]]];
+ const tl=$("#vr-tabs");R.forEach((r,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=r[0];b.setAttribute("aria-selected",i===0);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));show(i);};});
+ function show(i){$("#vr-body").innerHTML="<div class='tw'><table><thead><tr><th>Text</th><th>neg</th><th>neu</th><th>pos</th><th>compound</th><th>Label</th></tr></thead><tbody>"+R[i][1].map(k=>{const t=T[k],lb=t[4]>=.05?"Positive":t[4]<=-.05?"Negative":"Neutral";return "<tr><td>"+esc(t[0])+"</td><td>"+t[1]+"</td><td>"+t[2]+"</td><td>"+t[3]+"</td><td><strong>"+t[4].toFixed(4)+"</strong><div style='height:8px;margin-top:4px;background:var(--sand);border-radius:4px;position:relative'><i style='position:absolute;top:0;height:8px;border-radius:4px;background:var(--orange);"+(t[4]>=0?"left:50%;width:"+t[4]*50+"%":"right:50%;width:"+(-t[4])*50+"%")+"'></i></div></td><td>"+lb+"</td></tr>";}).join("")+"</tbody></table></div><p style='margin:0'>"+["Plain “great”: compound +0.62.","Same word in capitals scores higher than lowercase.","Exclamation marks add intensity on top of capitals' effect.","“very” boosts, “slightly” dampens — same dictionary word.","“not” flips the polarity.","Same words in reversed order, different scores: the clause after “but” carries more weight."][i]+"</p>";}
+ show(0);})();
+
+/* scatter */
+const COL={Negative:"#7A3210",Neutral:"#9A7B4F",Positive:"#E07B39"};
+function sel(id){$("#ir").value=id;$("#ir").dispatchEvent(new Event("change"));$("#insp").scrollIntoView({behavior:"smooth",block:"center"});}
+(function(){const svg=$("#scatter"),W=760,H=380,L=56,B=52,T=16,R=20;svg.setAttribute("viewBox","0 0 "+W+" "+H);
+ const x=p=>L+(p+1)/2*(W-L-R),y=s=>H-B-s*(H-B-T);let h="";
+ for(let v=-1;v<=1;v+=.5)h+="<line x1='"+x(v)+"' x2='"+x(v)+"' y1='"+T+"' y2='"+(H-B)+"' stroke='"+(v===0?"#38251A":"#D1C1A3")+"' stroke-dasharray='"+(v===0?"":"3 4")+"'/><text x='"+x(v)+"' y='"+(H-B+18)+"' text-anchor='middle' font-size='12' fill='#6A5442'>"+v+"</text>";
+ for(let v=0;v<=1;v+=.25)h+="<line x1='"+L+"' x2='"+(W-R)+"' y1='"+y(v)+"' y2='"+y(v)+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-8)+"' y='"+(y(v)+4)+"' text-anchor='end' font-size='12' fill='#6A5442'>"+v.toFixed(2)+"</text>";
+ h+="<text x='"+(W/2)+"' y='"+(H-10)+"' text-anchor='middle' font-size='13' fill='#38251A'>Polarity (negative → positive)</text><text transform='translate(14,"+(H/2)+") rotate(-90)' text-anchor='middle' font-size='13' fill='#38251A'>Subjectivity (objective → opinion)</text>";
+ DATA.forEach(d=>{const cx=x(d.tp),cy=y(d.ts),c=COL[d.ref],tt="<title>#"+d.id+" "+d.dept+" · "+d.ref+" · polarity "+d.tp+", subjectivity "+d.ts+"</title>";
+  if(d.ref==="Positive")h+="<circle cx='"+cx+"' cy='"+cy+"' r='8' fill='"+c+"' stroke='#fff' stroke-width='1.5' data-id='"+d.id+"' tabindex='0'>"+tt+"</circle>";
+  else if(d.ref==="Neutral")h+="<rect x='"+(cx-7)+"' y='"+(cy-7)+"' width='14' height='14' fill='"+c+"' stroke='#fff' stroke-width='1.5' data-id='"+d.id+"' tabindex='0'>"+tt+"</rect>";
+  else h+="<path d='M"+cx+","+(cy-9)+" L"+(cx+9)+","+(cy+7)+" L"+(cx-9)+","+(cy+7)+" Z' fill='"+c+"' stroke='#fff' stroke-width='1.5' data-id='"+d.id+"' tabindex='0'>"+tt+"</path>";});
+ h+="<g transform='translate(70,0)' font-size='13' fill='#38251A'><circle cx='"+(L+14)+"' cy='"+(T+10)+"' r='7' fill='#E07B39'/><text x='"+(L+28)+"' y='"+(T+15)+"'>Positive</text><rect x='"+(L+100)+"' y='"+(T+3)+"' width='14' height='14' fill='#9A7B4F'/><text x='"+(L+120)+"' y='"+(T+15)+"'>Neutral</text><path d='M"+(L+198)+","+(T+2)+" l8,15 h-16 z' fill='#7A3210'/><text x='"+(L+212)+"' y='"+(T+15)+"'>Negative</text></g>";
+ svg.innerHTML=h;$$("[data-id]",svg).forEach(e=>{e.addEventListener("click",()=>sel(+e.dataset.id));e.addEventListener("keydown",k=>{if(k.key==="Enter")sel(+e.dataset.id);});});
+ $("#tbdept").innerHTML=DEPTS.map(d=>{const g=DATA.filter(x=>x.dept===d);return "<tr><td>"+d+"</td><td>"+mean(g.map(x=>x.tp)).toFixed(3)+"</td><td>"+mean(g.map(x=>x.ts)).toFixed(3)+"</td><td>"+mean(g.map(x=>x.rating)).toFixed(2)+"</td></tr>";}).join("");
+ const best=DEPTS.map(d=>[d,mean(DATA.filter(x=>x.dept===d).map(x=>x.tp))]).sort((a,b)=>b[1]-a[1]);$("#tbnote").textContent="By mean TextBlob polarity, "+best[0][0]+" looks happiest and "+best[3][0]+" the least happy. Compare with the mean star ratings in the last column.";
+ const ns=DEPTS.map(d=>{const g=DATA.filter(x=>x.dept===d);return [d,g.filter(x=>LB.v(x,.05)==="Negative").length/g.length*100];}).sort((a,b)=>b[1]-a[1]);
+ $("#negshare").textContent="Share of Negative reviews by department (VADER, %):\n"+ns.map(n=>n[0].padEnd(18)+n[1].toFixed(1)).join("\n")+"\n\nHighest: "+ns[0][0]+" ("+ns[0][1].toFixed(1)+"%) — tied with "+ns[1][0];})();
+
+/* NRC */
+(function(){const lex={};DATA.forEach(d=>d.words.forEach(w=>{lex[w[0].toLowerCase()]=w[3];}));
+ const PL={"anger":"Anger","anticipation":"Anticipation","disgust":"Disgust","fear":"Fear","joy":"Joy","sadness":"Sadness","surprise":"Surprise","trust":"Trust","positive":"Positive (sentiment)","negative":"Negative (sentiment)"};
+ const bt=$("#plut-btns");Object.keys(PL).forEach((k,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=PL[k];b.setAttribute("aria-selected",i===0);bt.appendChild(b);b.onclick=()=>{$$(".tab",bt).forEach(x=>x.setAttribute("aria-selected",x===b));show(k);};});
+ function show(k){const ws=new Set();DATA.forEach(d=>d.words.forEach(w=>{if(w[3].includes(k))ws.add(w[0].toLowerCase());}));$("#plut-out").innerHTML="<p style='margin:0'><strong>"+PL[k]+"</strong>"+(k==="positive"||k==="negative"?" is one of two overall sentiments.":" is one of the eight emotions (Plutchik's wheel).")+" Words in Meera's 30 reviews tagged with it include: "+(ws.size?[...ws].slice(0,14).map(w=>"<code>"+esc(w)+"</code>").join(" "):"none")+(ws.size>14?" …":"")+"</p>";}show("anger");
+ /* sentence lookup uses embedded lexicon for review words + a few extras */
+ const EX={"proud":["joy","positive","trust"],"anxious":["fear","negative","sadness"],"angry":["anger","disgust","negative"],"team":["joy","positive","trust"],"deadline":["anticipation","fear","negative"],"constant":["trust"],"changes":["anticipation","fear","surprise"],"happy":["anticipation","joy","positive","trust"],"scream":["anger","disgust","fear","negative","surprise"]};
+ function r(){const ws=$("#nrc-in").value.toLowerCase().match(/[a-z']+/g)||[],cnt={};let h="";
+  ws.forEach(w=>{const tg=(lex[w]!==undefined?lex[w]:EX[w])||[];tg.forEach(t=>cnt[t]=(cnt[t]||0)+1);h+="<span class='wchip "+(tg.length?"p":"")+"'>"+esc(w)+"<small>"+(tg.length?tg.join(", "):"—")+"</small></span>";});
+  $("#nrc-words").innerHTML=h;const ks=Object.keys(PL).filter(k=>cnt[k]),mx=Math.max(1,...ks.map(k=>cnt[k]));
+  $("#nrc-bars").innerHTML=ks.length?ks.map(k=>"<div class='bar'><span class='l'>"+k+"</span><i style='width:"+cnt[k]/mx*100+"%'></i><span>"+cnt[k]+"</span></div>").join(""):"<p>No lexicon words found.</p>";}
+ $("#nrc-in").addEventListener("input",r);r();
+ /* heatmap */
+ const tbl=$("#heat");let rows="<tr><th></th>"+EM.map(e=>"<th>"+e+"</th>").join("")+"</tr>";
+ const sh=DEPTS.map(d=>{const g=DATA.filter(x=>x.dept===d),s=EM.map(e=>g.reduce((a,x)=>a+x.nrc[e],0)),t=s.reduce((a,b)=>a+b,0);return s.map(v=>v/t);}),mx=Math.max(...sh.flat());
+ DEPTS.forEach((d,i)=>{rows+="<tr><th style='text-align:left'>"+d+"</th>"+sh[i].map(v=>"<td style='background:rgba(224,123,57,"+(v/mx*.85).toFixed(2)+");color:"+(v/mx>.7?"#fff":"#38251A")+"'>"+v.toFixed(2)+"</td>").join("")+"</tr>";});tbl.innerHTML=rows;})();
+
+/* AFINN */
+(function(){const s=$("#af-sel");DATA.forEach(d=>{const o=document.createElement("option");o.value=d.id;o.textContent="#"+d.id+" "+d.dept+" · "+d.text.slice(0,50)+"…";s.appendChild(o);});s.value=4;
+ function r(){const d=DATA.find(x=>x.id===+s.value);let h="",sum=0;d.words.forEach(w=>{const a=w[2];if(a!==0){sum+=a;h+="<span class='wchip "+(a>0?"p":"n")+"'>"+esc(w[0])+"<small>"+(a>0?"+":"−")+Math.abs(a)+"</small></span>";}else h+="<span class='wchip' style='opacity:.55'>"+esc(w[0])+"<small>0</small></span>";});
+  $("#af-words").innerHTML=h;$("#af-total").innerHTML="<strong>Total (afinn.score) = "+(d.a>0?"+":"")+d.a+"</strong> over "+d.nw+" words → normalised "+(d.a/d.nw).toFixed(3)+". Filled = positive, dashed = negative, faded = not scored.";}
+ s.addEventListener("change",r);r();
+ const svg=$("#afchart");function c(m){const vals=DEPTS.map(d=>{const g=DATA.filter(x=>x.dept===d);return mean(g.map(x=>m==="sum"?x.a:x.a/x.nw));}),mx=Math.max(...vals.map(Math.abs))||1,W=640,H=250;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","AFINN "+m+" by department: "+DEPTS.map((d,i)=>d+" "+vals[i].toFixed(2)).join(", "));
+  let h="";vals.forEach((v,i)=>{const bh=v/mx*(H-90),x=50+i*150;h+="<rect x='"+x+"' y='"+(H-50-bh)+"' width='80' height='"+bh+"' rx='4' fill='#B84A12'/><text x='"+(x+40)+"' y='"+(H-56-bh)+"' text-anchor='middle' font-size='14' font-weight='700' fill='#38251A'>"+v.toFixed(m==="sum"?2:3)+"</text><text x='"+(x+40)+"' y='"+(H-26)+"' text-anchor='middle' font-size='13' fill='#38251A'>"+DEPTS[i]+"</text>";});svg.innerHTML=h;}
+ tabs($("#afm"),".tab",b=>c(b.dataset.m));c("sum");})();
+
+/* comparison */
+(function(){const NAMES={v:"VADER",t:"TextBlob",a:"AFINN",n:"NRC"};
+ function agree(){const tv=+$("#t-v").value,tt=+$("#t-t").value;$("#t-vv").textContent=tv.toFixed(2);$("#t-tv").textContent=tt.toFixed(2);
+  const rows=["v","t","a","n"].map(k=>[k,DATA.filter(d=>LB[k](d,k==="v"?tv:tt)===d.ref).length]);
+  $("#agree").innerHTML=rows.map(([k,n])=>"<div class='bar' style='grid-template-columns:100px 1fr 90px'><span class='l'>"+NAMES[k]+"</span><i style='width:"+n/30*100+"%'></i><span>"+n+"/30 · "+(n/30).toFixed(2)+"</span></div>").join("");}
+ $("#t-v").addEventListener("input",agree);$("#t-t").addEventListener("input",agree);agree();
+ const O=["Negative","Neutral","Positive"];
+ function cm(k){const tv=.05,tt=.1;let h="<thead><tr><th>Star label ↓ / Predicted →</th>"+O.map(o=>"<th>"+o+"</th>").join("")+"</tr></thead><tbody>";let ok=0;
+  O.forEach(a=>{h+="<tr><th style='text-align:left'>"+a+"</th>"+O.map(p=>{const n=DATA.filter(d=>d.ref===a&&LB[k](d,k==="v"?tv:tt)===p).length;if(a===p)ok+=n;return "<td style='background:rgba(224,123,57,"+Math.min(.85,n/12*.85).toFixed(2)+");font-weight:"+(a===p?800:500)+"'>"+n+(a===p?" ✓":"")+"</td>";}).join("")+"</tr>";});
+  $("#cm-t").innerHTML=h+"</tbody>";const neu=DATA.filter(d=>LB[k](d,k==="v"?tv:tt)==="Neutral").length;$("#cm-note").textContent=NAMES[k]+": "+ok+" of 30 on the diagonal (✓ = agrees with the star label). Reviews it labelled Neutral: "+neu+".";}
+ tabs($("#cm"),".tab",b=>cm(b.dataset.c));cm("v");
+ const s=$("#ir");DATA.forEach(d=>{const o=document.createElement("option");o.value=d.id;o.textContent="#"+d.id+" "+d.dept+" · "+d.rating+"★ · "+d.text.slice(0,45)+"…";s.appendChild(o);});s.value=7;
+ function ir(){const d=DATA.find(x=>x.id===+s.value);$("#ir-text").textContent=d.text;
+  $("#ir-words").innerHTML=d.words.map(w=>{const bits=[];if(w[1]!==null)bits.push("V "+(w[1]>0?"+":"")+w[1]);if(w[2])bits.push("A "+(w[2]>0?"+":"")+w[2]);if(w[3].length)bits.push(w[3].join("/"));return "<span class='wchip "+(bits.length?(w[1]<0||w[2]<0?"n":"p"):"")+"'>"+esc(w[0])+"<small>"+(bits.join(" · ")||"—")+"</small></span>";}).join("");
+  const rows=[["VADER","compound "+f2(d.vc),LB.v(d,.05)],["TextBlob","polarity "+f2(d.tp)+", subj. "+d.ts.toFixed(2),LB.t(d,.1)],["AFINN","sum "+(d.a>0?"+":"")+d.a,LB.a(d)],["NRC","net "+(nnet(d)>0?"+":"")+nnet(d)+" (pos "+d.nrc.positive+", neg "+d.nrc.negative+")",LB.n(d)]];
+  $("#ir-tb").innerHTML=rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td><td>"+r[2]+"</td><td>"+(r[2]===d.ref?"Yes":"<strong>No</strong>")+"</td></tr>").join("");
+  $("#ir-ref").innerHTML="Star rating: <strong>"+d.rating+"★ → "+d.ref+"</strong>. Word chips: V = VADER valence, A = AFINN score, others = NRC tags.";}
+ s.addEventListener("change",ir);ir();
+ const aw=DATA.filter(d=>["v","t","a","n"].every(k=>LB[k](d,k==="v"?.05:.1)!==d.ref));
+ $("#allwrong").innerHTML=aw.map(d=>"<tr><td>"+d.id+"</td><td>"+esc(d.text)+"</td><td>"+d.ref+"</td><td>"+LB.v(d,.05)+"</td><td>"+LB.t(d,.1)+"</td><td>"+LB.a(d)+"</td><td>"+LB.n(d)+"</td></tr>").join("");})();
+})();
+</script></body></html>

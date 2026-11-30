@@ -1,0 +1,540 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NLP: Remembering the Long Story Post-Read</title><style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:flex;align-items:center;justify-content:center;font:700 12px var(--sans);color:#fff;min-width:0;overflow:hidden}
+.pnode{cursor:pointer}.pnode rect,.pnode ellipse{fill:var(--surface);stroke:var(--orange);stroke-width:2}
+.pnode.sel rect,.pnode.sel ellipse{fill:var(--orange)}.pnode.sel text{fill:#fff}
+code{overflow-wrap:anywhere}.big{font:700 28px var(--serif);color:var(--orange)}
+.cardrev{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.cardrev b{display:inline-block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+
+code{overflow-wrap:anywhere}
+.hm{border-collapse:collapse;width:100%}.hm td,.hm th{padding:6px 8px;text-align:center;font:13px var(--mono);border:1px solid var(--line)}.hm th{background:var(--orange-wash);font-weight:700}.hm th.rw{text-align:left;cursor:pointer}
+.hm th.rw[aria-pressed=true],.hm th.rw:hover{background:var(--orange);color:#fff}
+.rng{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rng input[type=range]{flex:1;min-width:160px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--orange-wash);border:1px solid var(--line);font:700 12px var(--sans);margin:2px}
+.hit{border-left:4px solid var(--orange);background:#fff;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+.hit small{display:block;color:var(--muted);font-family:var(--mono)}
+svg text{font-family:var(--sans)}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 7</div>
+ <h1>Remembering the Long Story: LSTMs and GRUs for News Summarization</h1>
+ <p>Fix the long-term dependency problem of RNNs with gated architectures (LSTM and GRU), then build an encoder-decoder model that summarizes news articles into one-line headlines.</p>
+ <div class="chips"><span>Vanishing &amp; exploding gradients</span><span>Gradient clipping</span><span>LSTM gates</span><span>GRU</span><span>Encoder-decoder</span><span>Teacher forcing</span><span>ROUGE</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#story">Story</a></li><li><a href="#s1">1 · Business case</a></li><li><a href="#s2">2 · Data &amp; gradients</a></li><li><a href="#s3">3 · Mitigations</a></li><li><a href="#s4">4 · LSTM</a></li><li><a href="#s5">5 · GRU</a></li><li><a href="#s6">6 · Implementation</a></li><li><a href="#s7">7 · ROUGE</a></li><li><a href="#s8">8 · Next steps</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+
+<section class="sec" id="story"><div class="story"><span class="num">The story · PocketPress</span>
+ <p>PocketPress is a news app for commuters. Its readers do not want a 600-word article on a crowded train. They want the whole story in a few words and a tap to read more. The editors write these short summaries by hand, and with thousands of articles a day they cannot keep up. The job: build the first version of a model that reads an article and writes the short version.</p>
+ <p style="margin:0">Last class an RNN read a headline and picked a label. Today the output is also text, and the input is much longer. Long input is exactly where plain RNNs break, so today is about giving the network a better memory.</p></div>
+ <h3>Three questions</h3>
+ <ol><li>Why does a plain RNN forget the start of a long article?</li><li>How do gates in an LSTM and a GRU fix that?</li><li>How do we build, run and fairly score a summarizer?</li></ol>
+ <div class="callout tan"><strong class="k">About the numbers on this page</strong><p>Everything was re-run with the class code (TensorFlow 2.21, seeds 7). Neural-network training is not bit-for-bit repeatable across machines, so the learning curve, example summaries and ROUGE table below are from this re-run and will differ a little from other runs (here the best validation loss was 0.690, against about 0.614 in the class notebook).</p></div></section>
+
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>Business case: news summarization</h2>
+ <p>Inshorts is a news app that shows every story as a short card of about 60 words. Behind each card is a person (or a model) who reads a long article and keeps only the core facts: who, what, where, how much.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🏏</span><div><strong>Analogy.</strong> A friend who watched a two-hour cricket match tells you the result in one line: “Mumbai beat Delhi by 9 runs.” They did not repeat every ball. They compressed the match and kept the facts that matter.</div></div>
+ <h3>Summarization as a many-to-many sequence problem</h3>
+ <p>In earlier classes the input was a sequence and the output a single label (many-to-one). Here the input is a long sequence of words (the article), the output is a different, shorter sequence (the summary), and the two lengths are not equal and not aligned word by word. The standard design is an <strong>encoder-decoder</strong> (sequence-to-sequence):</p>
+ <div class="card" id="ed"><svg id="ed-svg" viewBox="0 0 760 270" style="width:100%;height:auto" role="img" aria-label="Encoder reads article words and passes final hidden and cell state to the decoder, which writes the summary from a start token to an end token"></svg><div id="ed-out" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <p>The whole summary depends on the encoder's memory. If the encoder forgets the first sentence, the decoder has nothing to write from. That is why memory is the real topic today.</p>
+</section>
+
+<section class="sec" id="s2"><span class="num">Section 2</span><h2>Data, and why plain RNNs forget</h2>
+ <h3>Reading and combining datasets</h3>
+ <p>Real Inshorts-style data comes as two CSV files with the same columns (a long <code>text</code> and a short <code>headlines</code>), stacked to get more training examples. The notebook builds two sample tables inline that mimic them: five kinds of stories (sports, tech, business, weather, health), each with a long article and a short headline. With real files, two <code>pd.read_csv(...)</code> calls replace the table-building lines and the rest runs unchanged, though results will be weaker and need far more training.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📓</span><div><strong>Analogy.</strong> Two reporters send you their notebooks. Both use the same layout, so you can bind them into one bigger notebook before studying.</div></div>
+ <div class="card" id="gen"><div class="ctitle">Five story types · article → summary template</div><div class="tabs" role="group" aria-label="Type" id="gen-tabs"></div><div id="gen-out" aria-live="polite" style="margin-top:10px"></div></div>
+ <p>Two tables of 700 rows each were stacked and exact duplicates dropped: <strong>1,388</strong> unique rows remain. Each row pairs a long article (the input) with a short headline (the target). One example:</p>
+ <div class="card"><div class="cardrev" style="margin-bottom:6px"><b>Article</b><br><span id="ex-a"></span></div><div class="cardrev"><b>Summary</b><br><span id="ex-s"></span></div></div>
+ <h3>Word distributions and length limits</h3>
+ <p>Neural networks need fixed-size tensors, so a maximum length is needed for the article and the summary. Look at the distribution first: if a few giant articles exist, padding everything to their length wastes memory and makes the encoder run over mostly empty positions.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧳</span><div><strong>Analogy.</strong> Before buying suitcases for a group trip, check how much people actually pack. One giant suitcase for everyone because one person packs too much is wasteful.</div></div>
+ <div class="card" id="lh"><div class="tabs" role="group" aria-label="Which"><button class="tab" data-w="t" aria-selected="true">Article length (words)</button><button class="tab" data-w="s" aria-selected="false">Summary length (words)</button></div><svg id="lh-svg" viewBox="0 0 640 230" style="width:100%;height:auto" role="img"></svg><p id="lh-note" style="margin:6px 0 0"></p></div>
+ <p>Articles sit in a narrow band (mean 44.3 words, 40 to 53) and summaries are far shorter (mean 7.2, 6 to 9): the compression the model must learn. In real news the right tail is much longer, and that tail is where you cut. Rows were kept only if the article had 20 to 70 words and the summary 3 to 12; here all 1,388 rows passed. Filtering is a modelling decision: the model is trained for this range and may behave badly outside it.</p>
+ <div class="card"><h4 style="margin-top:0">AI Task 1: choose length limits from the data, not by guessing</h4><p>20–70 and 3–12 were typed by hand. On a real dataset nobody knows the right numbers in advance.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to write <code>pick_limits(df, low_q, high_q)</code> returning low and high word-count limits for each column using quantiles, plus a function that filters the DataFrame and prints how many rows were kept.</li><li><strong>Verify, do not trust:</strong> with <code>low_q=0.05, high_q=0.95</code> roughly 90 percent of rows should survive per column; try a deliberately bad input (<code>low_q=0.9, high_q=0.1</code>) and see what the code does.</li><li><strong>Integrate:</strong> replace the hard-coded numbers with the function, and confirm the later <code>MAX_TEXT</code> and <code>MAX_SUM</code> still cover the data kept.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> What does a higher upper quantile cost during training, and what does a lower one cost at prediction time?</p></div>
+ <h3>Light cleaning</h3>
+ <p>Lowercase and keep letters and digits only, so “Hits Delhi,” and “hits delhi” become the same tokens. Stop words are kept on purpose: for summarization the decoder must write fluent text such as “by” and “at”, so unlike classification they are not stripped.</p>
+ <div class="card"><div class="cardrev" style="margin-bottom:6px"><b>Before</b><br><span id="cl-a"></span></div><div class="cardrev"><b>After</b><br><span id="cl-b"></span></div></div>
+ <h3>Long-term dependencies and vanishing / exploding gradients</h3>
+ <p>An RNN reads one word at a time and updates a hidden state: <code>h_t = tanh(W h_(t−1) + U x_t + b)</code>. To learn that the first word of an article matters for the last output, the error signal travels backwards through every time step (Backpropagation Through Time). At each step it is multiplied by the same recurrent weights and by the derivative of the activation, so over T steps it is roughly a product of T similar factors.</p>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">Factors below 1: vanishing</div><p style="margin:0">The product shrinks toward zero. Early words get no learning signal, so the network cannot connect them to the end.</p></div><div class="card" style="margin:0"><div class="ctitle">Factors above 1: exploding</div><p style="margin:0">The product blows up. Updates become huge and the loss turns into NaN.</p></div></div>
+ <div class="analogy" style="margin-top:16px"><span class="ic" aria-hidden="true">📞</span><div><strong>Analogy.</strong> The telephone game. A message passed through 50 people either fades into mumbling (vanishing) or gets exaggerated beyond recognition (exploding). The first person's words rarely survive. This is not a bug in the code; it is a property of multiplying many numbers together.</div></div>
+ <div class="card" id="pw"><div class="ctitle">Repeated multiplication by the same orthogonal matrix (32 × 32)</div><div class="tabs" role="group" aria-label="Scale"><button class="tab" data-r="0.9" aria-selected="false">scale 0.9</button><button class="tab" data-r="1.0" aria-selected="true">scale 1.0</button><button class="tab" data-r="1.1" aria-selected="false">scale 1.1</button></div><svg id="pw-svg" viewBox="0 0 640 250" style="width:100%;height:auto" role="img"></svg><div class="tw"><table class="hm" id="pw-t"></table></div><p id="pw-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>This mimics the signal travelling back through 1, 10, 50 and 100 steps. At scale 0.9 it collapses to about 3 × 10<sup>−5</sup> after 100 steps (vanishing). At 1.1 it grows to about 10<sup>4</sup> (exploding). Only exactly 1.0 stays stable, and real training never stays exactly there. A 100-word article is already 100 steps.</p>
+ <div class="card" id="th"><div class="ctitle">The activation adds its own shrinking factor: the slope of tanh</div><svg id="th-svg" viewBox="0 0 640 220" style="width:100%;height:auto" role="img" aria-label="Derivative of tanh peaks at 1 at z=0 and falls toward 0 on both sides"></svg><p style="margin:6px 0 0">Slope at z = −3…3: 0.01, 0.071, 0.42, <strong>1.0</strong>, 0.42, 0.071, 0.01. It equals 1 only at z = 0, so every step multiplies the gradient by a number at most 1, usually much less: one more reason plain RNNs tend to vanish rather than explode.</p></div>
+ <div class="quiz" data-q="Quiz 1. In the demo the signal at scale 0.9 shrank to almost zero after 100 steps. What does this mean for a plain RNN reading a long article?" data-a="1" data-opts='["The weights grow too large, so the loss turns into NaN during training","Early words barely affect the weight updates, so the model cannot learn from them","The network forgets every word immediately because its state is reset each step","Training becomes faster because tiny gradients make each update safer and quicker"]' data-e="When the backward signal shrinks toward zero, words far from the output contribute almost nothing to the update, so the network cannot learn long-range links. Large weights and NaN loss describe exploding gradients, the opposite problem."></div>
+</section>
+
+<section class="sec" id="s3"><span class="num">Section 3</span><h2>Mitigating gradient problems</h2>
+ <h3>Truncated vs normal BPTT</h3>
+ <p><strong>Normal (full) BPTT</strong> unrolls the network over the entire sequence and sends the error back through every step. It is exact but expensive, and it gives the longest possible gradient chain, the worst case for vanishing and exploding. <strong>Truncated BPTT</strong> cuts the long sequence into windows of k steps: the error propagates back only k steps within each window. The hidden state can still be carried into the next window, but the gradient does not flow across the cut. In Keras the truncation is simply the length of the sequences you feed; a stateful layer can carry state across batches, but the gradient only flows inside each batch.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📚</span><div><strong>Analogy.</strong> Reading a long novel in chapters. You remember where the story stands when you start the next chapter (carried state), but when you review you only revisit the current chapter (truncated gradient).</div></div>
+ <div class="card" id="tb"><div class="rng"><label for="tb-k">Window size k = <strong id="tb-kv"></strong></label><input id="tb-k" type="range" min="10" max="1000" step="10" value="100"></div><svg id="tb-svg" viewBox="0 0 700 120" style="width:100%;height:auto" role="img"></svg><p id="tb-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>A sequence of 1000 steps with k = 100 gives 10 windows; the gradient crosses 1000 steps in normal BPTT and at most 100 in truncated. The price: the model cannot learn a dependency longer than the window. For short articles (about 45 words) full BPTT is used.</p>
+ <h3>Gradient clipping: value vs norm</h3>
+ <p>Truncation reduces how far gradients travel, but a single bad batch can still produce a huge gradient. <strong>Clip by value</strong> cuts each component into [−c, c]: simple, but it changes the gradient's direction. <strong>Clip by norm</strong> scales the whole vector down to the threshold length if its L2 norm is above it: the direction is preserved.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🚗</span><div><strong>Analogy.</strong> A car with a speed limiter. Clipping by norm keeps the car pointing the same way and only caps the speed. Clipping by value is like jamming each wheel separately and letting the car swerve.</div></div>
+ <div class="card" id="cp"><div class="ctitle">Original gradient g = (3, 4, 12), length 13</div><div class="rng"><label for="cp-t">Threshold = <strong id="cp-tv"></strong></label><input id="cp-t" type="range" min="1" max="13" step="0.5" value="5"></div><div class="tw"><table class="hm"><thead><tr><th></th><th>x</th><th>y</th><th>z</th><th>length</th><th>direction match</th></tr></thead><tbody id="cp-b"></tbody></table></div><svg id="cp-svg" viewBox="0 0 700 150" style="width:100%;height:auto" role="img"></svg><p id="cp-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>At threshold 5: clipping by value turns (3, 4, 12) into (3, 4, 5), a direction match of 0.925; clipping by norm scales all three numbers by the same factor to (1.154, 1.538, 4.615), match 1.0, length exactly 5. That is why norm clipping is the usual default for RNNs. In Keras it is one optimizer argument: <code>Adam(learning_rate=1e-3, clipnorm=1.0)</code> (or <code>clipvalue=0.5</code>).</p>
+ <div class="quiz" data-q="Quiz 2. Why do many practitioners prefer clipping by norm to clipping by value when training RNNs?" data-a="3" data-opts='["It deletes the largest gradient components, which makes each update much sparser","It lets gradients grow freely as long as each single number stays under a limit","It guarantees a lower loss on every step because the gradient is always smaller","It shrinks the whole gradient vector but keeps its direction exactly unchanged"]' data-e="Clipping by norm rescales the entire vector by one factor, so the update still points the way the gradient wanted and only its size is limited. Clipping by value caps components separately and can change the direction."></div>
+ <h3>Weight initialization and activation functions</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">Initialization</div><p style="margin:0">If recurrent weights start as an orthogonal matrix, repeated multiplication keeps lengths unchanged (the scale 1.0 case above). Keras LSTM and GRU layers already default to Glorot (Xavier) uniform for input weights and Orthogonal for recurrent weights.</p></div><div class="card" style="margin:0"><div class="ctitle">Activations</div><p style="margin:0">Saturating activations (sigmoid, tanh) have flat regions where the derivative is near zero, which kills gradients. Gated cells still use them, but only inside gates, where the cell state gives the gradient a separate, cleaner path. Plain ReLU in a vanilla RNN can explode because it is unbounded.</p></div></div>
+ <div class="analogy" style="margin-top:16px"><span class="ic" aria-hidden="true">🏁</span><div><strong>Analogy.</strong> Initialization is where you place the starting line so the runner does not begin already exhausted. Activations decide how steep the hills along the track are.</div></div>
+ <div class="card"><div class="ctitle">What a fresh <code>layers.LSTM(8)</code> uses by default</div><div class="tw" style="margin:0"><table><tbody><tr><td>Input weights</td><td>GlorotUniform</td></tr><tr><td>Recurrent weights</td><td>Orthogonal (length-preserving)</td></tr><tr><td>Forget-gate bias starts at 1 (<code>unit_forget_bias</code>)</td><td>True: the cell begins by remembering, not forgetting</td></tr><tr><td>Candidate activation</td><td>tanh</td></tr><tr><td>Gate activation</td><td>sigmoid</td></tr></tbody></table></div></div>
+</section>
+
+<section class="sec" id="s4"><span class="num">Section 4</span><h2>LSTM architecture</h2>
+ <p>The Long Short-Term Memory (LSTM) cell adds a second, protected memory line next to the hidden state, and uses <strong>gates</strong> (sigmoid outputs between 0 and 1) to decide what goes in, stays and comes out. At each step the cell sees the current word <code>x_t</code>, the previous hidden state <code>h_(t−1)</code> and the previous cell state <code>c_(t−1)</code>.</p>
+ <div class="tw"><table><thead><tr><th>Part</th><th>Role</th></tr></thead><tbody><tr><td><strong>Forget gate</strong> f<sub>t</sub></td><td>How much of the old cell state to keep (1 = keep all, 0 = erase)</td></tr><tr><td><strong>Input gate</strong> i<sub>t</sub></td><td>How much of the new candidate information to write</td></tr><tr><td><strong>Candidate</strong> g<sub>t</sub></td><td>New content proposed from the current word (tanh, range −1 to 1)</td></tr><tr><td><strong>Output gate</strong> o<sub>t</sub></td><td>How much of the cell state to reveal as the hidden state</td></tr></tbody></table></div>
+ <div class="mono" style="text-align:center;font-size:17px">c<sub>t</sub> = f<sub>t</sub> · c<sub>t−1</sub> + i<sub>t</sub> · g<sub>t</sub> &nbsp;&nbsp;&nbsp; h<sub>t</sub> = o<sub>t</sub> · tanh(c<sub>t</sub>)</div>
+ <p>The <strong>cell state</strong> c<sub>t</sub> is the long-term memory, a conveyor belt running through time. The <strong>hidden state</strong> h<sub>t</sub> is the short-term working output: what the cell shows to the next layer and the next step.</p>
+ <h3>How gates retain long-term dependencies</h3>
+ <p>The key line is the additive update. The old memory is combined by addition, not squashed through a new matrix and activation at every step. When the forget gate is close to 1 and the input gate close to 0, the old memory passes through almost unchanged, and so does the gradient: a highway across many steps. That is how the LSTM fixes vanishing gradients. A plain RNN rewrites its whole memory every step; an LSTM edits its memory a little at a time, and only when it decides to.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📝</span><div><strong>Analogy.</strong> A notebook with an eraser and a pencil. The forget gate decides how much to erase, the input gate how much new text to write, and the output gate which lines to read aloud. Important notes survive for pages because nothing forces you to rewrite them at every step.</div></div>
+ <div class="card" id="ls"><div class="ctitle">Play with one LSTM step · drag the gates</div>
+  <div class="grid g2"><div>
+   <div class="rng"><label for="ls-c">Old cell state c<sub>t−1</sub> = <strong id="ls-cv"></strong></label><input id="ls-c" type="range" min="-1" max="1" step="0.05" value="0.8"></div>
+   <div class="rng"><label for="ls-f">Forget gate f = <strong id="ls-fv"></strong></label><input id="ls-f" type="range" min="0" max="1" step="0.01" value="0.9"></div>
+   <div class="rng"><label for="ls-i">Input gate i = <strong id="ls-iv"></strong></label><input id="ls-i" type="range" min="0" max="1" step="0.01" value="0.2"></div>
+   <div class="rng"><label for="ls-g">Candidate g = <strong id="ls-gv"></strong></label><input id="ls-g" type="range" min="-1" max="1" step="0.05" value="-0.6"></div>
+   <div class="rng"><label for="ls-o">Output gate o = <strong id="ls-ov"></strong></label><input id="ls-o" type="range" min="0" max="1" step="0.01" value="0.7"></div></div>
+   <svg id="ls-svg" viewBox="0 0 330 260" style="width:100%;height:auto" role="img"></svg></div>
+  <p id="ls-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <div class="card" id="hw"><div class="ctitle">The highway: how much of the old memory survives N steps (input gate 0)</div><div class="rng"><label for="hw-f">Forget gate f = <strong id="hw-fv"></strong></label><input id="hw-f" type="range" min="0.5" max="1" step="0.005" value="0.99"></div><div id="hw-bars" class="bars" style="margin-top:8px"></div><p style="margin:8px 0 0;font-size:15px">If f is exactly 1 and i exactly 0 for many steps, the cell state stays exactly the same. Even f = 0.99 keeps over a third after 100 steps; f = 0.9 keeps almost nothing, like the plain RNN at scale 0.9.</p></div>
+ <h3>One LSTM step by hand, checked against Keras</h3>
+ <p>One big matrix multiply produces four blocks (Keras order: input, forget, candidate, output), which are split and combined with the two update lines. Run on a random 5-step sequence, the hand-written hidden and cell states <strong>match Keras</strong> to numerical precision, so the diagram and the code describe the same machine. The forget gates start near 0.7 because of the forget-bias initialization; after training they move toward 1 for information worth keeping and toward 0 for information to drop.</p>
+ <div class="card" id="fg"><div class="ctitle">Forget gates of the 4 units across 5 steps (this run)</div><div class="tw" style="margin:0"><table class="hm" id="fg-t"></table></div></div>
+ <details class="code"><summary>Show the hand-written LSTM step</summary><pre><code>def lstm_step(x_t, h_prev, c_prev, W, U, b):
+    z = x_t @ W + h_prev @ U + b           # all four blocks computed together
+    i, f, g, o = np.split(z, 4)            # Keras order: input, forget, candidate, output
+    i, f, o = sigmoid(i), sigmoid(f), sigmoid(o)
+    g = np.tanh(g)
+    c_new = f * c_prev + i * g             # long-term memory update
+    h_new = o * np.tanh(c_new)             # short-term output
+    return h_new, c_new, {"input": i, "forget": f, "output": o}</code></pre></details>
+ <div class="quiz" data-q="Quiz 3. In the update c_t = f_t * c_(t-1) + i_t * g_t, what does a forget-gate value close to 1 for a unit mean?" data-a="0" data-opts='["That unit&#39;s old cell-state value is kept and carried forward almost unchanged","That unit&#39;s old cell-state value is erased and replaced by the new candidate","That unit&#39;s output is blocked so nothing from it reaches the hidden state","That unit&#39;s input is ignored so the candidate can never be written to memory"]' data-e="The forget gate multiplies the old cell state. A value near 1 keeps it, a value near 0 wipes it. Blocking the output is the job of the output gate, and ignoring the input is the job of the input gate."></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 2: trace the gates over a whole sequence</h4><p>The numpy LSTM works one step at a time. To understand the gates, run it over a whole sequence and look at how gate values change.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to write <code>run_lstm(x, W, U, b)</code> that loops over a (timesteps, features) array, returns the final hidden and cell states plus the full history of each gate as a (timesteps, units) array, and draws a heatmap per gate.</li><li><strong>Verify, do not trust:</strong> compare final states with the Keras layer using <code>np.allclose</code>; feed all zeros and check the gates settle to the value the bias alone gives.</li><li><strong>Integrate:</strong> run it on a Keras LSTM with the same weights as the encoder in Section 6, fed a short embedded article, and note which units keep a forget gate near 1.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Why does a forget-gate heatmap that is dark everywhere (all values near 0) tell you the layer has the same weakness as a plain RNN?</p></div>
+</section>
+
+<section class="sec" id="s5"><span class="num">Section 5</span><h2>GRU and LSTM variants</h2>
+ <p>The Gated Recurrent Unit (GRU) keeps the idea of gates but simplifies the cell: there is <strong>no separate cell state</strong> (the hidden state carries everything) and there are <strong>two gates</strong> instead of three. The <strong>update gate</strong> z<sub>t</sub> says how much of the old state to keep and how much new to write (it merges the forget and input gates); the <strong>reset gate</strong> r<sub>t</sub> says how much of the old state to use when proposing the new candidate.</p>
+ <div class="mono" style="text-align:center;font-size:16px">candidate = tanh(W x<sub>t</sub> + U (r<sub>t</sub> · h<sub>t−1</sub>)) &nbsp;&nbsp; h<sub>t</sub> = z<sub>t</sub> · h<sub>t−1</sub> + (1 − z<sub>t</sub>) · candidate</div>
+ <p>The same highway idea: when z<sub>t</sub> is near 1, the old state is copied forward almost unchanged.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧽</span><div><strong>Analogy.</strong> The LSTM is a notebook with a separate eraser, pencil and reading lamp. The GRU is a whiteboard with one dial that says “keep the board or rewrite it”.</div></div>
+ <div class="card" id="gr"><div class="ctitle">The GRU dial · update gate z</div><div class="rng"><label for="gr-z">z = <strong id="gr-zv"></strong></label><input id="gr-z" type="range" min="0" max="1" step="0.01" value="0.8"></div><div class="rng"><label for="gr-h">Old state h<sub>t−1</sub> = <strong id="gr-hv"></strong></label><input id="gr-h" type="range" min="-1" max="1" step="0.05" value="0.9"></div><div class="rng"><label for="gr-k">Candidate = <strong id="gr-kv"></strong></label><input id="gr-k" type="range" min="-1" max="1" step="0.05" value="-0.5"></div><div id="gr-bars" class="bars" style="margin-top:8px"></div><p id="gr-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <h3>Comparing GRU and LSTM</h3>
+ <div class="tw"><table><thead><tr><th></th><th>LSTM</th><th>GRU</th></tr></thead><tbody><tr><td>States</td><td>Cell state and hidden state</td><td>Hidden state only</td></tr><tr><td>Gates</td><td>Input, forget, output</td><td>Update, reset</td></tr><tr><td>Parameters</td><td>More</td><td>Fewer</td></tr><tr><td>Training speed</td><td>Slower</td><td>Faster</td></tr><tr><td>Long memory</td><td>Often slightly better on very long sequences</td><td>Often equal on short and medium sequences</td></tr></tbody></table></div>
+ <p>There is no universal winner. On many tasks they score within noise of each other, so try both and keep the better one.</p>
+ <div class="card" id="pc"><div class="ctitle">Parameters for the same input (70 steps × 64 features) and 128 units</div><div id="pc-bars" class="bars"></div><p style="margin:8px 0 0">The LSTM has about four times the SimpleRNN weights (four weight blocks), the GRU about three times (three blocks), so the GRU is roughly 25 percent smaller than the LSTM, the source of its speed advantage.</p></div>
+ <h3>Other variants (a short tour)</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><strong>Stacked (deep) layers.</strong> Feed the output sequence of one recurrent layer into the next. Used in Section 6.</div><div class="card" style="margin:0"><strong>Bidirectional layers.</strong> One layer forward and one backward, joined, so each word sees left and right context. Helps encoders (the whole article is available); cannot be used for a decoder that writes word by word.</div><div class="card" style="margin:0;grid-column:1/-1"><strong>Peephole LSTM.</strong> Gates also look directly at the cell state. Less common today.</div></div>
+ <div class="quiz" data-q="Quiz 4. Which statement correctly compares a GRU with an LSTM, as the parameter count showed?" data-a="2" data-opts='["The GRU has an extra cell state, so it needs more parameters than the LSTM","The GRU uses the same four weight blocks as the LSTM, so both are equally large","The GRU merges its memory into one state with two gates, so it has fewer parameters","The GRU has no gates at all, so its size matches a plain SimpleRNN layer"]' data-e="A GRU keeps one hidden state and uses an update gate and a reset gate, giving three weight blocks instead of the LSTM's four. That is why its parameter count sits between SimpleRNN and LSTM."></div>
+</section>
+
+<section class="sec" id="s6"><span class="num">Section 6</span><h2>Code implementation</h2>
+ <h3>Tokenization, padding and teacher forcing</h3>
+ <p>Words become integers. A vocabulary maps each distinct word to an id, with four reserved: <code>&lt;pad&gt;</code> (0, filler), <code>&lt;unk&gt;</code> (1, unknown word), <code>&lt;sos&gt;</code> (2, start of summary) and <code>&lt;eos&gt;</code> (3, end of summary). Sequences are padded with 0 at the end (or cut) to a fixed length: articles to <code>MAX_TEXT = 70</code>, summaries to <code>MAX_SUM = 14</code>. The article vocabulary has <strong>580</strong> words and the summary vocabulary <strong>347</strong>.</p>
+ <p>The decoder needs two shifted versions of the summary: its input starts with <code>&lt;sos&gt;</code> and its target ends with <code>&lt;eos&gt;</code>. At each step it sees the true previous word and must predict the next one. This is <strong>teacher forcing</strong>.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🎙️</span><div><strong>Analogy.</strong> A teacher dictating a sentence word by word. While practising, the student always hears the correct previous word, even if they wrote the wrong one a moment ago.</div></div>
+ <div class="card" id="tf"><div class="ctitle">Decoder input vs decoder target · hover or focus a column</div><div class="tw" style="margin:0"><table class="hm" id="tf-t"></table></div><p id="tf-note" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <p>Shapes: encoder input (1388, 70), decoder input (1388, 14), decoder target (1388, 14). The data was shuffled and split 90/10: <strong>1,249</strong> training and <strong>139</strong> validation examples. Validation loss is the honest signal of whether the model generalizes or only memorizes.</p>
+ <h3>Encoder-decoder with stacked LSTM layers</h3>
+ <p><strong>Encoder:</strong> Embedding (with masking so padding is ignored), then two stacked LSTM layers; the first returns the full sequence of hidden states, the second only its final hidden and cell states: the “summary vector”. <strong>Decoder:</strong> Embedding, then an LSTM whose initial state is the encoder's final state, then a Dense softmax layer giving a probability for every word in the summary vocabulary at each step. The decoder never sees the article directly: the two 128-number vectors <code>(h, c)</code> carry everything.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📰</span><div><strong>Analogy.</strong> The encoder is a reporter who reads the whole article and whispers a briefing to the anchor. The decoder is the anchor, who has not seen the article and writes the headline from the briefing alone.</div></div>
+ <div class="card" id="md"><svg id="md-svg" viewBox="0 0 760 300" style="width:100%;height:auto" role="img" aria-label="Model graph: article ids through embedding and two LSTMs into states h and c, which initialise the decoder LSTM followed by a dense softmax"></svg><div id="md-out" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <details class="code"><summary>Show the model code</summary><pre><code>EMB, UNITS = 64, 128
+enc_in  = Input(shape=(MAX_TEXT,))
+enc_emb = layers.Embedding(len(src_vocab), EMB, mask_zero=True)(enc_in)
+enc_seq = layers.LSTM(UNITS, return_sequences=True)(enc_emb)          # stacked layer 1
+_, state_h, state_c = layers.LSTM(UNITS, return_state=True)(enc_seq) # stacked layer 2 -> final states
+
+dec_inp = Input(shape=(MAX_SUM,))
+dec_emb_layer = layers.Embedding(len(tgt_vocab), EMB, mask_zero=True)
+dec_lstm  = layers.LSTM(UNITS, return_sequences=True, return_state=True)
+dec_dense = layers.Dense(len(tgt_vocab), activation="softmax")
+dec_seq, _, _ = dec_lstm(dec_emb_layer(dec_inp), initial_state=[state_h, state_c])
+model = Model([enc_in, dec_inp], dec_dense(dec_seq))
+model.compile(optimizer=tf.keras.optimizers.Adam(1e-3, clipnorm=1.0),
+              loss="sparse_categorical_crossentropy")</code></pre></details>
+ <p>The model is compiled with Adam and <code>clipnorm=1.0</code> (the clipping idea from Section 3). <code>sparse_categorical_crossentropy</code> uses integer word ids as targets with no one-hot encoding, and <code>mask_zero=True</code> makes padding ignored in both the recurrent layers and the loss.</p>
+ <h3>Training</h3>
+ <p>Early stopping on validation loss (patience 6, best weights restored), up to 60 epochs, batch size 64.</p>
+ <div class="card" id="tr"><div class="rng"><label for="tr-e">Epoch <strong id="tr-ev"></strong></label><input id="tr-e" type="range" min="1" max="60" value="60"></div><svg id="tr-svg" viewBox="0 0 640 260" style="width:100%;height:auto" role="img"></svg><p id="tr-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>The curves fall quickly at first and then flatten. If the validation line rose while training kept falling, that would be overfitting. Loss alone does not say whether summaries read well, so the next step generates real ones.</p>
+ <h3>Generating summaries (inference)</h3>
+ <p>At prediction time there is no true summary to feed in, so the decoder runs one word at a time (<strong>greedy decoding</strong>): run the encoder to get <code>h</code> and <code>c</code>; feed <code>&lt;sos&gt;</code> with that state; take the most likely word, feed it back as the next input and carry the updated state; stop at <code>&lt;eos&gt;</code> or the maximum length. Two small models reuse the trained layers: one for the encoder, one for a single decoder step. Step through a validation article:</p>
+ <div class="card" id="gd"><div class="row"><div class="pane"><label for="gd-s">Validation article</label><select id="gd-s"></select></div></div><div class="cardrev" id="gd-a" style="margin:8px 0"></div><div class="rng"><label for="gd-k">Decoding step <strong id="gd-kv"></strong></label><input id="gd-k" type="range" min="0" max="10" value="0"></div><div id="gd-out" style="margin:8px 0"></div><div id="gd-ref" class="cardrev"></div><p id="gd-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <div class="callout"><strong class="k">Read the outputs closely</strong><p>The sentence shape is nearly always right (“… launches new … priced at … rupees”), but specific details are sometimes wrong: a different team, product or price. That is the cost of squeezing a whole article into one small vector. The decoder gets only a fixed-size summary and cannot look back at the article. Hold that thought for Section 8.</p></div>
+ <h3>Your turn: swap the LSTM for a GRU</h3>
+ <p>Rebuild the same encoder-decoder with GRU layers. A GRU has only one state, so there is no <code>state_c</code>: the encoder is Embedding → GRU (<code>return_sequences=True</code>) → GRU (<code>return_state=True</code>); the decoder is Embedding → GRU (<code>return_sequences=True, initial_state=gru_state</code>) → the same Dense layer. Train 15 epochs and compare final validation loss and parameter count with the LSTM model.</p>
+ <details class="code"><summary>Show a solution</summary><pre><code>g = layers.Embedding(len(src_vocab), EMB, mask_zero=True)(gru_enc_in)
+g = layers.GRU(UNITS, return_sequences=True)(g)
+_, gru_state = layers.GRU(UNITS, return_state=True)(g)
+d = layers.Embedding(len(tgt_vocab), EMB, mask_zero=True)(gru_dec_in)
+d = layers.GRU(UNITS, return_sequences=True)(d, initial_state=gru_state)
+gru_out = layers.Dense(len(tgt_vocab), activation="softmax")(d)</code></pre></details>
+ <div class="card" id="gc"><div class="ctitle">GRU vs LSTM in this run</div><div class="grid g2"><div id="gc-p" class="bars"></div><div id="gc-v" class="bars"></div></div><p id="gc-note" style="margin:8px 0 0"></p></div>
+ <p>The GRU model has fewer parameters and trains faster per epoch. After only 15 epochs its validation loss is still higher than the LSTM's best, because it got a much shorter run. Run it for as many epochs as the LSTM before concluding which cell is better: a fair comparison needs the same data, the same budget and the same evaluation, not just the same code.</p>
+</section>
+
+<section class="sec" id="s7"><span class="num">Section 7</span><h2>ROUGE score and evaluation</h2>
+ <p>Loss says how well the model predicts the next word, not whether a finished summary is good. For that, compare the generated summary with the human reference using <strong>ROUGE</strong> (Recall-Oriented Understudy for Gisting Evaluation).</p>
+ <h3>Precision, recall and F1</h3>
+ <p>Let <em>overlap</em> be how many units (words, pairs, …) the prediction and reference share.</p>
+ <div class="mono" style="font-size:15px">Precision = overlap / units in the prediction &nbsp;(how much of what I wrote is correct)<br>Recall = overlap / units in the reference &nbsp;(how much of the correct answer I covered)<br>F1 = 2 · precision · recall / (precision + recall)</div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🍛</span><div><strong>Analogy.</strong> List the ingredients of biryani. Listing 50 items that include all the true ones gives perfect recall but poor precision. Listing only “rice” gives perfect precision but poor recall. F1 punishes both extremes.</div></div>
+ <h3>ROUGE-N, ROUGE-L and ROUGE-S</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">ROUGE-N</div><p style="margin:0">Overlap of n-grams. ROUGE-1 counts matching single words, ROUGE-2 matching adjacent word pairs. Higher N rewards correct word order.</p></div><div class="card" style="margin:0"><div class="ctitle">ROUGE-L</div><p style="margin:0">Longest Common Subsequence: words in the same order, gaps allowed. Captures sentence-level structure without requiring adjacency.</p></div><div class="card" style="margin:0;grid-column:1/-1"><div class="ctitle">ROUGE-S</div><p style="margin:0">Skip-bigrams: every pair of words in order, with any gap between them. Rewards the right pairs even when other words are in between.</p></div></div>
+ <div class="card" id="rg"><div class="ctitle">ROUGE calculator · edit the reference and the prediction</div>
+  <div class="grid g2"><div class="pane"><label for="rg-r">Reference</label><input id="rg-r" type="text" value="the police officer arrested the thief" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div><div class="pane"><label for="rg-p">Prediction</label><input id="rg-p" type="text" value="the officer arrested the thief" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div></div>
+  <div id="rg-lcs" style="margin:10px 0"></div><div class="tw"><table class="hm"><thead><tr><th></th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody id="rg-b"></tbody></table></div><p id="rg-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>On the worked example the prediction dropped one word (“police”): precision is perfect (every predicted word is in the reference) and recall is lower (one reference word is missing): ROUGE-1 precision 1.0, recall 0.833. ROUGE-2 is lower because dropping a word breaks two adjacent pairs. The from-scratch ROUGE-1, ROUGE-2 and ROUGE-L match the <code>rouge-score</code> library; the library has no ROUGE-S, so it was written by hand.</p>
+ <details class="code"><summary>Show the ROUGE code</summary><pre><code>def prf(overlap, pred_total, ref_total):
+    p = overlap / pred_total if pred_total else 0.0
+    r = overlap / ref_total if ref_total else 0.0
+    return p, r, (2 * p * r / (p + r) if p + r else 0.0)
+
+def ngrams(tokens, n):
+    return Counter(tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1))
+
+def rouge_n(reference, prediction, n):
+    ref, pred = ngrams(reference.split(), n), ngrams(prediction.split(), n)
+    return prf(sum((ref & pred).values()), sum(pred.values()), sum(ref.values()))
+
+def skip_bigrams(tokens):
+    return Counter((tokens[i], tokens[j]) for i in range(len(tokens)) for j in range(i + 1, len(tokens)))</code></pre></details>
+ <div class="quiz" data-q="Quiz 5. A model writes a very long summary that contains every word of the reference plus many extra words. What happens to ROUGE-1?" data-a="1" data-opts='["Recall is low and precision is high, because many reference words are missing","Recall is high and precision is low, because the extra words dilute the precision","Recall and precision are both high, because every reference word was found","Recall and precision are both low, because long outputs are always penalised"]' data-e="Recall divides the overlap by the reference length, and every reference word was found, so recall is high. Precision divides the same overlap by the longer prediction length, so the extra words pull it down. This is why F1 is reported and not recall alone."></div>
+ <h3>Scoring the whole validation set</h3>
+ <p>A summary was generated for every one of the 139 validation articles and each ROUGE flavour averaged.</p>
+ <div class="card"><div class="tabs" role="group" aria-label="Metric" id="rt-tabs"><button class="tab" data-m="2" aria-selected="true">F1</button><button class="tab" data-m="0" aria-selected="false">Precision</button><button class="tab" data-m="1" aria-selected="false">Recall</button></div><div id="rt-bars" class="bars" style="margin-top:10px"></div><p id="rt-note" style="margin:8px 0 0"></p></div>
+ <p>Expect ROUGE-1 to be clearly higher than ROUGE-2: the model gets most of the right words but less often the right adjacent pairs, such as the correct team next to the correct number. The scores look strong because the headlines follow a fixed template. On real news, where the same fact can be written many ways, ROUGE scores are much lower, and ROUGE only measures word overlap: it cannot tell that “won” and “beat” mean the same thing.</p>
+ <div class="card"><h4 style="margin-top:0">AI Task 3: add a skip distance limit to ROUGE-S</h4><p>ROUGE-S counts pairs with any gap, so two words at opposite ends of a long summary still count. A common variant limits the gap (ROUGE-S4 allows at most 4 words in between).</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to add an optional <code>max_gap</code> (default <code>None</code> = unlimited) to <code>skip_bigrams</code> and <code>rouge_s</code> so only pairs with at most <code>max_gap</code> words between them count, still returning (precision, recall, f1).</li><li><strong>Verify, do not trust:</strong> work out <code>rouge_s("a b c d", "a d", max_gap=0)</code> and <code>max_gap=2</code> by hand; check <code>max_gap=None</code> reproduces the old numbers on the worked example.</li><li><strong>Integrate:</strong> add a “ROUGE-S4” row to the evaluation and compare it with unlimited ROUGE-S.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Why might a gap limit give a fairer score for long summaries than unlimited skip-bigrams?</p></div>
+</section>
+
+<section class="sec" id="s8"><span class="num">Section 8</span><h2>Scope for improvement</h2>
+ <p>This is a first version. These are the experiments to run next, one change at a time, each scored with the same ROUGE table:</p>
+ <div class="card" id="ex"><div class="tabs" role="group" aria-label="Experiments" id="ex-tabs"></div><div id="ex-out" class="callout tan" style="margin:0" aria-live="polite"></div></div>
+ <p>The wrong details seen earlier (the wrong team, the wrong price) come from the <strong>bottleneck</strong>: the whole article must fit into one fixed-size state, and the decoder cannot look back.</p>
+ <div class="card" id="bn"><div class="tabs" role="group" aria-label="Design"><button class="tab" data-v="b" aria-selected="true">Today: one state</button><button class="tab" data-v="a" aria-selected="false">Next: attention</button></div><svg id="bn-svg" viewBox="0 0 700 230" style="width:100%;height:auto" role="img"></svg><p id="bn-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p><strong>Attention</strong> removes the bottleneck: at every decoding step the decoder scores all encoder states and focuses on the most relevant ones, like a reader glancing back at the article to check a name. This is studied in Sessions 9 and 10; in Session 11 the recurrence is removed altogether to build the Transformer, the basis of the pretrained models used for modern summarization.</p>
+</section>
+
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li>A plain RNN loses early information on long inputs because the gradient is a long product that vanishes (or explodes) going back through time.</li>
+   <li>Truncated BPTT limits how far gradients travel; clipping, preferably by norm, controls their size; orthogonal recurrent initialization and sensible activations keep the signal healthier.</li>
+   <li>The <strong>LSTM</strong> adds a cell state edited by forget, input and output gates; its additive update <code>c_t = f_t·c_(t−1) + i_t·g_t</code> gives the gradient a highway.</li>
+   <li>The <strong>GRU</strong> merges memory into one state with update and reset gates: smaller and faster, often similar quality.</li>
+   <li>An encoder-decoder summarizer starts the decoder from the encoder's final states, trains with teacher forcing and writes words one at a time at inference.</li>
+   <li><strong>ROUGE-N, -L and -S</strong> compare a summary to a reference with precision, recall and F1. They measure word overlap, not meaning.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Using the true decoder inputs at prediction time; at inference feed back the model's own previous prediction.</li><li>Forgetting <code>&lt;sos&gt;</code> and <code>&lt;eos&gt;</code>, so the decoder never learns where to start or stop.</li><li>Padding without masking, so the model is trained and scored on filler positions.</li><li>Choosing maximum length from the longest article instead of the distribution.</li><li>Clipping by value and assuming the direction is preserved.</li><li>Comparing GRU and LSTM with different training budgets.</li><li>Reporting only ROUGE recall (or only precision), which very long (or short) summaries can inflate.</li><li>Trusting a high ROUGE score without reading the summaries.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · PocketPress</span>
+  <p>PocketPress now has a working first version. The model reads a full article and writes a one-line headline in the right shape. It gets the structure right most of the time, but sometimes swaps a name or a number, and the ROUGE table gives the editors a fair way to measure progress as the model improves. The editors keep the final say on every card for now, but they no longer start from a blank page.</p>
+  <p style="margin:0">The next step is to let the model look back at the article while it writes, and that is where attention begins.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 7 (Post-Read)</footer>
+<script>const D={"shape": [1388, 2], "ex": ["Sunrise Foods reported a 28 per cent rise in quarterly profit on Saturday. Officials said further details will be shared in the coming days. The company said strong demand helped it beat market estimates. Shares of Sunrise Foods closed higher after the announcement.", "Sunrise Foods profit rises 28 per cent"], "tl": {"40": 55, "41": 221, "42": 198, "43": 227, "44": 218, "45": 157, "46": 10, "47": 30, "48": 43, "49": 61, "50": 69, "51": 61, "52": 23, "53": 15}, "sl": {"6": 538, "7": 261, "8": 345, "9": 244}, "clean": ["Heavy rain lashed Mumbai on Monday with 184 mm of rainfall recorded in twelve hours. The development has drawn attention from experts across the country. Schools were closed and traffic was disrupted in several areas. Authorities have asked residents to stay indoors.", "heavy rain lashed mumbai on monday with 184 mm of rainfall recorded in twelve hours the development has drawn attention from experts across the country schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors"], "pow": {"0.9": [0.9000000000000004, 0.3486784401000002, 0.005153775207320113, 2.656139888758749e-05], "1.0": [1.0000000000000004, 1.0, 0.9999999999999983, 0.9999999999999977], "1.1": [1.1000000000000005, 2.5937424601000014, 117.39085287969554, 13780.612339822326]}, "powfull": {"0.9": [1.0, 0.5904900000000003, 0.3486784401000002, 0.20589113209464902, 0.12157665459056931, 0.07178979876918526, 0.04239115827521621, 0.025031555049932413, 0.014780882941434589, 0.00872796356808771, 0.005153775207320113, 0.003043252722170453, 0.0017970102999144324, 0.0010611166119964721, 0.000626578748217797, 0.00036998848503512694, 0.00021847450052839217, 0.00012900700781701032, 7.617734804586647e-05, 4.4981962247603634e-05, 2.656139888758749e-05], "1.0": [1.0, 1.0000000000000002, 1.0, 0.9999999999999999, 1.0, 0.9999999999999992, 0.9999999999999992, 0.9999999999999989, 0.999999999999999, 0.9999999999999986, 0.9999999999999983, 0.9999999999999986, 0.9999999999999983, 0.9999999999999982, 0.999999999999998, 0.9999999999999977, 0.9999999999999978, 0.9999999999999983, 0.9999999999999977, 0.9999999999999978, 0.9999999999999977], "1.1": [1.0, 1.6105100000000008, 2.5937424601000014, 4.1772481694156545, 6.727499949325606, 10.834705943388384, 17.449402268886434, 28.102436848064297, 45.25925556817602, 72.89048368510318, 117.39085287969554, 189.05914247127848, 304.481639541419, 490.3707252978507, 789.7469567994413, 1271.8953713950689, 2048.400214585473, 3298.9690295920514, 5313.0226118482915, 8556.676046607803, 13780.612339822326]}, "fg": [[0.8, 0.73, 0.72, 0.62], [0.74, 0.71, 0.74, 0.74], [0.64, 0.72, 0.84, 0.69], [0.75, 0.69, 0.72, 0.74], [0.76, 0.7, 0.71, 0.74]], "lmatch": [true, true], "pc": {"SimpleRNN": 24704, "GRU": 74496, "LSTM": 98816}, "vs": [580, 347], "di": ["<sos>", "sunrise", "foods", "profit", "rises", "28", "per", "cent"], "do": ["sunrise", "foods", "profit", "rises", "28", "per", "cent", "<eos>"], "split": [1249, 139], "lstm_params": 433307, "layer_params": [["embedding", 37120], ["lstm_2", 98816], ["embedding_1", 22208], ["lstm_3", 131584], ["lstm_4", 98816], ["dense", 44763]], "hist": {"loss": [5.2216, 3.7796, 3.3783, 3.0576, 2.7227, 2.3728, 2.0404, 1.7582, 1.5356, 1.3701, 1.2497, 1.1619, 1.0928, 1.0357, 0.989, 0.9505, 0.9187, 0.8926, 0.8715, 0.8542, 0.8396, 0.8263, 0.8103, 0.7911, 0.7725, 0.7568, 0.7435, 0.7319, 0.7224, 0.7145, 0.7067, 0.7004, 0.6939, 0.6868, 0.6813, 0.6759, 0.6719, 0.6664, 0.6594, 0.658, 0.6534, 0.6476, 0.6419, 0.6411, 0.6347, 0.6359, 0.634, 0.6272, 0.6206, 0.6172, 0.6098, 0.6032, 0.5967, 0.5912, 0.5881, 0.5827, 0.5795, 0.5764, 0.5725, 0.576], "val_loss": [4.0641, 3.5044, 3.1867, 2.8613, 2.5086, 2.1614, 1.8601, 1.6186, 1.4372, 1.3057, 1.2103, 1.1414, 1.085, 1.0388, 1.0012, 0.9703, 0.9448, 0.9245, 0.9085, 0.8954, 0.8841, 0.8724, 0.8541, 0.8351, 0.819, 0.8062, 0.7958, 0.7869, 0.7812, 0.7747, 0.7683, 0.764, 0.7597, 0.7548, 0.7529, 0.7483, 0.7455, 0.7417, 0.7373, 0.7335, 0.732, 0.7297, 0.7267, 0.7254, 0.7228, 0.7241, 0.7239, 0.7173, 0.7176, 0.7122, 0.7099, 0.7057, 0.7013, 0.6982, 0.6995, 0.6938, 0.7006, 0.6904, 0.6933, 0.6898]}, "train_s": 201.2, "samples": [["zenith tech launched its new laptop in pune on monday the device comes with a longer lasting battery and will be priced at 19999 rupees a senior member said the plan had been in the works for months sales will begin next month across major stores", "zenith tech launches new laptop priced at 19999 rupees", "zenith tech launches new tablet priced at 29999 rupees"], ["heavy rain lashed mumbai on thursday with 64 mm of rainfall recorded in twelve hours a senior member said the plan had been in the works for months schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors", "heavy rain hits mumbai schools closed", "heavy rain hits chennai schools closed"], ["heavy rain lashed chennai on friday with 58 mm of rainfall recorded in twelve hours reports suggest that the situation is being closely monitored schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors", "heavy rain hits chennai schools closed", "heavy rain hits chennai schools closed"], ["heavy rain lashed mumbai on tuesday with 100 mm of rainfall recorded in twelve hours several people welcomed the move on social media on the same day schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors", "heavy rain hits mumbai schools closed", "heavy rain hits chennai schools closed"], ["zenith tech launched its new earbuds in pune on saturday the device comes with an improved camera and will be priced at 49999 rupees officials said further details will be shared in the coming days sales will begin next month across major stores", "zenith tech launches new earbuds priced at 49999 rupees", "zenith tech launches new tablet priced at 19999 rupees"], ["heavy rain lashed mumbai on friday with 42 mm of rainfall recorded in twelve hours officials said further details will be shared in the coming days schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors", "heavy rain hits mumbai schools closed", "heavy rain hits chennai schools closed"], ["kolkata eagles defeated delhi tigers by 7 runs in a match played at chepauk on wednesday rohan mehta scored 84 runs and was named player of the match the development has drawn attention from experts across the country the next match will be played in bengaluru next week", "kolkata eagles beat delhi tigers by 7 runs", "jaipur royals beat kolkata eagles by 7 runs"], ["heavy rain lashed delhi on monday with 128 mm of rainfall recorded in twelve hours several people welcomed the move on social media on the same day schools were closed and traffic was disrupted in several areas authorities have asked residents to stay indoors", "heavy rain hits delhi schools closed", "heavy rain hits chennai schools closed"], ["jaipur royals defeated kolkata eagles by 34 runs in a match played at feroz shah kotla on saturday rohan mehta scored 60 runs and was named player of the match the development has drawn attention from experts across the country the next match will be played in delhi next week", "jaipur royals beat kolkata eagles by 34 runs", "jaipur royals beat kolkata eagles by 7 runs"], ["nexa labs launched its new smartwatch in pune on wednesday the device comes with a brighter display and will be priced at 29999 rupees reports suggest that the situation is being closely monitored sales will begin next month across major stores", "nexa labs launches new smartwatch priced at 29999 rupees", "zenith tech launches new tablet priced at 19999 rupees"], ["pune panthers defeated kolkata eagles by 53 runs in a match played at chepauk on wednesday arjun rao scored 52 runs and was named player of the match several people welcomed the move on social media on the same day the next match will be played in chennai next week", "pune panthers beat kolkata eagles by 53 runs", "mumbai lions beat delhi tigers by 7 runs"], ["chennai reported 412 new dengue cases on friday the health department said reports suggest that the situation is being closely monitored hospitals have increased the number of beds for patients people were urged to remove stagnant water near their homes", "chennai reports 412 new dengue cases", "pune reports 658 new dengue cases"]], "exact": 0.07913669064748201, "rex": {"ROUGE-1": [1.0, 0.833, 0.909], "ROUGE-2": [0.75, 0.6, 0.667], "ROUGE-L": [1.0, 0.833, 0.909], "ROUGE-S": [1.0, 0.667, 0.8]}, "rt": {"ROUGE-1": [0.73, 0.73, 0.73], "ROUGE-2": [0.5, 0.5, 0.5], "ROUGE-L": [0.723, 0.723, 0.723], "ROUGE-S": [0.523, 0.523, 0.523]}, "gru": {"params": 352155, "val": 0.941, "lstm_best": 0.69, "secs": 44.7, "curve": [4.0359, 3.4992, 3.0444, 2.5103, 1.9533, 1.538, 1.2899, 1.1458, 1.059, 1.0072, 0.9769, 0.9601, 0.9504, 0.9445, 0.9411]}};
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+function flow(root,S,render){const fl=$(".flow",root);S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+(s[1]?"<small>"+s[1]+"</small>":"");b.onclick=()=>go(i);fl.appendChild(b);});function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));render(i);}go(0);}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+const TC=["#B84A12","#7A3210","#D9962F","#9A7B4F","#4E5B3A"];
+function hbars(el,rows,hl,fmt,w){const mx=Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>"<div class='bar' style='grid-template-columns:"+(w||130)+"px 1fr 76px'><span class='l'>"+esc(r[0])+"</span><i style='width:"+Math.max(1,r[1]/mx*100)+"%;background:"+(hl&&hl(r)?"var(--rust)":"var(--orange-2)")+"'></i><span>"+(fmt?fmt(r[1]):r[1])+"</span></div>").join("");}
+const heat=v=>"rgba(224,123,57,"+Math.max(0,Math.min(.92,v)).toFixed(2)+")";
+const AH="<defs><marker id='ah' markerWidth='8' markerHeight='8' refX='6' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#7A3210'/></marker></defs>";
+const bx=(x,y,w,h,t,on,fs,sub)=>"<rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8' fill='"+(on?"#E07B39":"#FBF6EA")+"' stroke='#B84A12' stroke-width='2'/><text x='"+(x+w/2)+"' y='"+(y+h/2+(sub?-2:5))+"' text-anchor='middle' font-size='"+(fs||13)+"' fill='"+(on?"#fff":"#38251A")+"'>"+t+"</text>"+(sub?"<text x='"+(x+w/2)+"' y='"+(y+h/2+14)+"' text-anchor='middle' font-size='11' fill='"+(on?"#fff":"#6A5442")+"'>"+sub+"</text>":"");
+const ln=(x1,y1,x2,y2,c,d)=>"<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(c||"#7A3210")+"' stroke-width='2'"+(d?" stroke-dasharray='5 4'":"")+" marker-end='url(#ah)'/>";
+const sci=v=>v>=0.01&&v<1000?v.toFixed(2):v.toExponential(2);
+function pick(svg,sel,cb){$$(".pnode",svg).forEach(g=>{const f=()=>cb(+g.dataset.i);g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});}
+
+/* encoder-decoder */
+(function(){const svg=$("#ed-svg");const A=["An","article","of","many","words"],S=["<sos>","delhi","beat","mumbai","<eos>"];let sel=1;
+ const N=["<strong>Encoder.</strong> An LSTM unrolled over the article words, reading the whole article.","<strong>Final hidden and cell state.</strong> The encoder squeezes the article into a small state (the summary vector). Everything the decoder knows about the article is here.","<strong>Decoder.</strong> An LSTM that starts from that state and writes the summary one word at a time, from a start token until an end token, feeding each word back in as the next input."];
+ function r(){let h=AH;A.forEach((w,i)=>{const x=10+i*72;h+="<g class='pnode"+(sel===0?" sel":"")+"' data-i='0' tabindex='0' role='button' aria-label='Encoder step "+(i+1)+"'><rect x='"+x+"' y='110' width='64' height='42'/><text x='"+(x+32)+"' y='136' text-anchor='middle' font-size='12' fill='"+(sel===0?"#fff":"#38251A")+"'>LSTM</text></g><text x='"+(x+32)+"' y='190' text-anchor='middle' font-size='12'>"+w+"</text>"+ln(x+32,184-14,x+32,154)+(i<4?ln(x+64,131,x+72,131):"");});
+  h+="<g class='pnode"+(sel===1?" sel":"")+"' data-i='1' tabindex='0' role='button' aria-label='Final state'><rect x='385' y='95' width='120' height='72' rx='10'/><text x='445' y='126' text-anchor='middle' font-size='13' font-weight='700' fill='"+(sel===1?"#fff":"#38251A")+"'>final h and c</text><text x='445' y='146' text-anchor='middle' font-size='11' fill='"+(sel===1?"#fff":"#6A5442")+"'>summary vector</text></g>"+ln(370,131,383,131);
+  S.forEach((w,i)=>{const x=530+i*0;});
+  for(let i=0;i<5;i++){const x=515+i*50;}
+  h+=ln(505,131,520,131);S.forEach((w,i)=>{const x=522+i*48;h+="<g class='pnode"+(sel===2?" sel":"")+"' data-i='2' tabindex='0' role='button' aria-label='Decoder step "+(i+1)+"'><rect x='"+x+"' y='110' width='42' height='42'/><text x='"+(x+21)+"' y='136' text-anchor='middle' font-size='10' fill='"+(sel===2?"#fff":"#38251A")+"'>LSTM</text></g><text x='"+(x+21)+"' y='190' text-anchor='middle' font-size='10'>"+esc(w)+"</text>"+ln(x+21,176,x+21,154);if(i>0)h+="<text x='"+(x+21)+"' y='86' text-anchor='middle' font-size='10' fill='#7A3210'>out</text>";});
+  h+="<text x='190' y='60' text-anchor='middle' font-size='14' font-weight='700' fill='#7A3210'>Encoder</text><text x='640' y='60' text-anchor='middle' font-size='14' font-weight='700' fill='#7A3210'>Decoder</text>";
+  svg.innerHTML=h;pick(svg,null,i=>{sel=i;r();});$("#ed-out").innerHTML="<p style='margin:0'>"+N[sel]+"</p>";}r();})();
+
+/* generator types */
+(function(){const T=[["sports","Mumbai Lions defeated Delhi Tigers by 24 runs in a match played at Wankhede on Friday. [player] scored 87 runs and was named player of the match. [filler sentence] The next match will be played in Pune next week.","Mumbai Lions beat Delhi Tigers by 24 runs"],["tech","Nexa Labs launched its new laptop in Pune on Monday. The device comes with a faster processor and will be priced at 29999 rupees. [filler sentence] Sales will begin next month across major stores.","Nexa Labs launches new laptop priced at 29999 rupees"],["business","Sunrise Foods reported a 28 per cent rise in quarterly profit on Saturday. [filler sentence] The company said strong demand helped it beat market estimates. Shares of Sunrise Foods closed higher after the announcement.","Sunrise Foods profit rises 28 per cent"],["weather","Heavy rain lashed Mumbai on Monday with 184 mm of rainfall recorded in twelve hours. [filler sentence] Schools were closed and traffic was disrupted in several areas. Authorities have asked residents to stay indoors.","Heavy rain hits Mumbai, schools closed"],["health","Chennai reported 312 new dengue cases on Tuesday, the health department said. [filler sentence] Hospitals have increased the number of beds for patients. People were urged to remove stagnant water near their homes.","Chennai reports 312 new dengue cases"]];
+ const tl=$("#gen-tabs");T.forEach((t,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=t[0];b.setAttribute("aria-selected",i===0);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));s(i);};});
+ function s(i){$("#gen-out").innerHTML="<div class='cardrev' style='margin-bottom:6px'><b>Article template (values vary per row)</b><br>"+esc(T[i][1])+"</div><div class='cardrev'><b>Summary</b><br>"+esc(T[i][2])+"</div>";}s(0);
+ $("#ex-a").textContent=D.ex[0];$("#ex-s").textContent=D.ex[1];$("#cl-a").textContent=D.clean[0];$("#cl-b").textContent=D.clean[1];})();
+
+/* length histogram */
+(function(){let w="t";const svg=$("#lh-svg");function r(){const H=w==="t"?D.tl:D.sl,ks=Object.keys(H).map(Number),mx=Math.max(...Object.values(H)),n=ks.length,W=640,Hh=230;
+  const bw=Math.min(40,(W-70)/n-4);let h="";ks.forEach((k,i)=>{const bh=H[k]/mx*150,x=50+i*((W-70)/n);h+="<g tabindex='0'><rect x='"+x+"' y='"+(185-bh)+"' width='"+bw+"' height='"+bh+"' rx='3' fill='#E07B39'/><text x='"+(x+bw/2)+"' y='"+(178-bh)+"' text-anchor='middle' font-size='11' font-weight='700' fill='#38251A'>"+H[k]+"</text><text x='"+(x+bw/2)+"' y='203' text-anchor='middle' font-size='11' fill='#38251A'>"+k+"</text><title>"+k+" words: "+H[k]+" rows</title></g>";});
+  h+="<text x='"+(W/2)+"' y='224' text-anchor='middle' font-size='12'>"+(w==="t"?"words per article":"words per summary")+"</text>";svg.innerHTML=h;svg.setAttribute("aria-label",(w==="t"?"Article":"Summary")+" length counts: "+ks.map(k=>k+" words "+H[k]).join(", "));
+  $("#lh-note").textContent=w==="t"?"Articles: mean 44.3, median 43, min 40, max 53.":"Summaries: mean 7.2, median 7, min 6, max 9.";}
+ tabs($("#lh"),".tab",b=>{w=b.dataset.w;r();});r();})();
+
+/* power demo */
+(function(){let rho="1.0";const svg=$("#pw-svg");function r(){const v=D.powfull[rho],W=640,H=250,L=60,B=34;const lo=-6,hi=5;const x=i=>L+i/20*(W-L-16),y=val=>H-B-(Math.log10(val)-lo)/(hi-lo)*(H-B-16);let h="";
+  [-5,-3,-1,0,1,3,5].forEach(e=>h+="<line x1='"+L+"' x2='"+(W-10)+"' y1='"+y(Math.pow(10,e))+"' y2='"+y(Math.pow(10,e))+"' stroke='"+(e===0?"#7A3210":"#D1C1A3")+"' stroke-dasharray='3 4'/><text x='"+(L-6)+"' y='"+(y(Math.pow(10,e))+4)+"' font-size='11' text-anchor='end' fill='#6A5442'>1e"+e+"</text>");
+  h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+v.map((q,i)=>x(i)+","+y(q)).join(" ")+"'/>";v.forEach((q,i)=>{if(i%4===0)h+="<circle cx='"+x(i)+"' cy='"+y(q)+"' r='4' fill='#7A3210'/><text x='"+x(i)+"' y='"+(H-16)+"' font-size='11' text-anchor='middle'>"+i*5+"</text>";});
+  h+="<text x='"+(W/2)+"' y='"+(H-2)+"' font-size='12' text-anchor='middle'>steps back through time</text>";svg.innerHTML=h;svg.setAttribute("aria-label","Size of the signal over 0 to 100 steps at scale "+rho);
+  const P=D.pow[rho];$("#pw-t").innerHTML="<tr><th>after steps</th><th>1</th><th>10</th><th>50</th><th>100</th></tr><tr><th class='rw' style='cursor:default'>scale "+rho+"</th>"+P.map(q=>"<td>"+q.toExponential(2)+"</td>").join("")+"</tr>";
+  $("#pw-note").textContent=rho==="0.9"?"Vanishing: the signal collapses.":rho==="1.1"?"Exploding: the signal grows without bound.":"Stable, but real training never stays exactly at 1.0.";}
+ tabs($("#pw"),".tab",b=>{rho=b.dataset.r;r();});r();
+ const t=$("#th-svg");const zs=[];for(let z=-4;z<=4.001;z+=.1)zs.push(z);const px=z=>40+(z+4)/8*560,py=v=>180-v*150;let h="<line x1='40' x2='600' y1='180' y2='180' stroke='#9A7B4F'/>";
+ h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+zs.map(z=>px(z)+","+py(1-Math.tanh(z)**2)).join(" ")+"'/>";[-3,-2,-1,0,1,2,3].forEach(z=>{const v=1-Math.tanh(z)**2;h+="<circle cx='"+px(z)+"' cy='"+py(v)+"' r='5' fill='#7A3210'/><text x='"+px(z)+"' y='198' text-anchor='middle' font-size='12'>"+z+"</text><text x='"+px(z)+"' y='"+(py(v)-9)+"' text-anchor='middle' font-size='11' font-weight='700'>"+v.toFixed(3)+"</text>";});t.innerHTML=h;})();
+
+/* truncated bptt */
+(function(){const sl=$("#tb-k"),svg=$("#tb-svg");function r(){const k=+sl.value;$("#tb-kv").textContent=k;const n=Math.ceil(1000/k);svg.setAttribute("viewBox","0 0 700 120");let h=AH;const wd=660/n;for(let i=0;i<Math.min(n,100);i++){const x=20+i*(660/Math.min(n,100));const ww=660/Math.min(n,100);h+="<rect x='"+(x+1)+"' y='40' width='"+Math.max(ww-2,1)+"' height='36' fill='"+(i%2?"#E07B39":"#D9962F")+"'/>";}
+  h+="<text x='350' y='28' text-anchor='middle' font-size='13' fill='#38251A'>1000 time steps → "+n+" window"+(n>1?"s":"")+" of "+k+"</text><text x='350' y='104' text-anchor='middle' font-size='12' fill='#7A3210'>forward state carries across windows · gradient stops at each border (crosses at most "+Math.min(k,1000)+" steps)</text>";svg.innerHTML=h;
+  $("#tb-note").innerHTML="Normal BPTT: gradient crosses <strong>1000</strong> steps. Truncated BPTT (k = "+k+"): at most <strong>"+Math.min(k,1000)+"</strong>. Windows: <strong>"+n+"</strong>.";}
+ sl.addEventListener("input",r);r();})();
+
+/* clipping */
+(function(){const g=[3,4,12],nm=v=>Math.hypot(...v),cs=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0)/(nm(a)*nm(b)),sl=$("#cp-t");function r(){const t=+sl.value;$("#cp-tv").textContent=t;const gv=g.map(x=>Math.max(-t,Math.min(t,x))),L=nm(g),gn=L>t?g.map(x=>x*t/L):g;
+  const row=(n,v)=>"<tr><th class='rw' style='cursor:default'>"+n+"</th>"+v.map(x=>"<td>"+x.toFixed(3)+"</td>").join("")+"<td>"+nm(v).toFixed(2)+"</td><td>"+cs(g,v).toFixed(3)+"</td></tr>";
+  $("#cp-b").innerHTML=row("original",g)+row("clip by value",gv)+row("clip by norm",gn);
+  const svg=$("#cp-svg");svg.setAttribute("aria-label","Direction match: by value "+cs(g,gv).toFixed(3)+", by norm "+cs(g,gn).toFixed(3));
+  svg.innerHTML=[["clip by value",cs(g,gv),"#E07B39"],["clip by norm",cs(g,gn),"#7A3210"]].map((r,i)=>"<text x='10' y='"+(40+i*50)+"' font-size='13'>"+r[0]+"</text><rect x='130' y='"+(24+i*50)+"' width='"+(r[1]*520)+"' height='24' rx='4' fill='"+r[2]+"'/><text x='"+(136+r[1]*520)+"' y='"+(42+i*50)+"' font-size='13' font-weight='700'>"+r[1].toFixed(3)+"</text>").join("")+"<text x='130' y='140' font-size='11' fill='#6A5442'>cosine with the original gradient direction (1.0 = identical)</text>";
+  $("#cp-note").textContent=t>=13?"Threshold at or above the length (13): nothing is clipped.":"Norm clipping always gives direction match 1.0; value clipping drifts.";}
+ sl.addEventListener("input",r);r();})();
+
+/* LSTM step */
+(function(){const IDs=["c","f","i","g","o"],v={};const svg=$("#ls-svg");
+ function r(){IDs.forEach(k=>{v[k]=+$("#ls-"+k).value;$("#ls-"+k+"v").textContent=v[k].toFixed(2);});const cn=v.f*v.c+v.i*v.g,hn=v.o*Math.tanh(cn);
+  const bar=(x,val,lab,col)=>{const y0=130,s=80;const hh=Math.abs(val)*s;return "<rect x='"+x+"' y='"+(val>=0?y0-hh:y0)+"' width='46' height='"+Math.max(hh,1)+"' rx='3' fill='"+col+"'/><text x='"+(x+23)+"' y='"+(val>=0?y0-hh-5:y0+hh+14)+"' text-anchor='middle' font-size='12' font-weight='700'>"+val.toFixed(2)+"</text><text x='"+(x+23)+"' y='244' text-anchor='middle' font-size='11'>"+lab+"</text>";};
+  svg.innerHTML="<line x1='10' x2='320' y1='130' y2='130' stroke='#9A7B4F'/>"+bar(14,v.c,"old c","#9A7B4F")+bar(74,v.f*v.c,"f · c","#D9962F")+bar(134,v.i*v.g,"i · g","#E07B39")+bar(194,cn,"new c","#B84A12")+bar(254,hn,"h","#7A3210");
+  $("#ls-note").innerHTML="<code>c_t = "+v.f.toFixed(2)+" × "+v.c.toFixed(2)+" + "+v.i.toFixed(2)+" × "+v.g.toFixed(2)+" = "+cn.toFixed(3)+"</code> &nbsp; <code>h_t = "+v.o.toFixed(2)+" × tanh("+cn.toFixed(3)+") = "+hn.toFixed(3)+"</code>. "+(v.f>.9&&v.i<.1?"Forget ≈ 1 and input ≈ 0: the old memory passes through almost unchanged.":"");}
+ IDs.forEach(k=>$("#ls-"+k).addEventListener("input",r));r();
+ const sl=$("#hw-f");function q(){const f=+sl.value;$("#hw-fv").textContent=f.toFixed(3);hbars("#hw-bars",[1,10,50,100].map(n=>[n+" steps",Math.pow(f,n)*100]),null,x=>x.toFixed(2)+"%",110);$$("#hw-bars .bar i").forEach((e,i)=>e.style.width=Math.max(1,Math.pow(f,[1,10,50,100][i])*100)+"%");}
+ sl.addEventListener("input",q);q();
+ $("#fg-t").innerHTML="<tr><th></th>"+D.fg[0].map((_,i)=>"<th>unit "+(i+1)+"</th>").join("")+"</tr>"+D.fg.map((r,t)=>"<tr><th class='rw' style='cursor:default'>step "+t+"</th>"+r.map(x=>"<td style='background:"+heat((x-.2)/.8)+";color:"+(x>.75?"#fff":"inherit")+"'>"+x.toFixed(2)+"</td>").join("")+"</tr>").join("");})();
+
+/* GRU */
+(function(){const IDs=["z","h","k"];function r(){const z=+$("#gr-z").value,h=+$("#gr-h").value,k=+$("#gr-k").value;$("#gr-zv").textContent=z.toFixed(2);$("#gr-hv").textContent=h.toFixed(2);$("#gr-kv").textContent=k.toFixed(2);const n=z*h+(1-z)*k;
+  hbars("#gr-bars",[["old state",Math.abs(h)],["z × old (kept)",Math.abs(z*h)],["(1−z) × candidate (written)",Math.abs((1-z)*k)],["new state",Math.abs(n)]],null,null,200);
+  const vals=[h,z*h,(1-z)*k,n];$$("#gr-bars .bar").forEach((b,i)=>b.querySelector("span:last-child").textContent=vals[i].toFixed(3));
+  $("#gr-note").innerHTML="<code>h_t = "+z.toFixed(2)+" × "+h.toFixed(2)+" + "+(1-z).toFixed(2)+" × "+k.toFixed(2)+" = "+n.toFixed(3)+"</code>. "+(z>.9?"z near 1: the old state is copied forward almost unchanged.":z<.1?"z near 0: the board is almost fully rewritten.":"");}
+ IDs.forEach(k=>$("#gr-"+k).addEventListener("input",r));r();
+ hbars("#pc-bars",Object.entries(D.pc),x=>x[0]==="LSTM",v=>v.toLocaleString(),110);})();
+
+/* teacher forcing */
+(function(){const di=D.di,do_=D.do,n=di.length;let h="<tr><th></th>"+di.map((_,i)=>"<th>t"+(i+1)+"</th>").join("")+"</tr><tr><th class='rw' style='cursor:default'>decoder input</th>"+di.map((w,i)=>"<td tabindex='0' data-i='"+i+"'>"+esc(w)+"</td>").join("")+"</tr><tr><th class='rw' style='cursor:default'>decoder target</th>"+do_.map((w,i)=>"<td tabindex='0' data-i='"+i+"'>"+esc(w)+"</td>").join("")+"</tr>";$("#tf-t").innerHTML=h;
+ $$("#tf-t td").forEach(td=>{const f=()=>{const i=+td.dataset.i;$$("#tf-t td").forEach(x=>x.style.background=+x.dataset.i===i?"var(--orange-wash)":"");$("#tf-note").innerHTML="Step "+(i+1)+": the decoder sees <strong>"+esc(di[i])+"</strong> (the true previous word) and must predict <strong>"+esc(do_[i])+"</strong>.";};td.addEventListener("mouseenter",f);td.addEventListener("focus",f);});
+ $("#tf-note").textContent="The target is the same sentence one step ahead, ending with <eos>.";})();
+
+/* model graph */
+(function(){const svg=$("#md-svg");let sel=0;const N=["<strong>Encoder embedding + stacked LSTMs.</strong> Embedding(580, 64, masking) → LSTM(128, return_sequences=True) → LSTM(128, return_state=True). Only the final h and c leave the encoder.","<strong>Encoder states (h, c).</strong> Two vectors of 128 numbers: the one object that carries all the article's information to the decoder.","<strong>Decoder.</strong> Embedding(347, 64) → LSTM(128), whose initial state is (h, c), → Dense(347, softmax): a probability for every summary word at each step."];
+ function r(){let h=AH;h+="<g class='pnode"+(sel===0?" sel":"")+"' data-i='0' tabindex='0' role='button' aria-label='Encoder'><rect x='20' y='40' width='250' height='90' rx='10'/><text x='145' y='70' text-anchor='middle' font-size='13' font-weight='700' fill='"+(sel===0?"#fff":"#38251A")+"'>article ids (70)</text><text x='145' y='92' text-anchor='middle' font-size='12' fill='"+(sel===0?"#fff":"#38251A")+"'>Embedding → LSTM(128) → LSTM(128)</text><text x='145' y='112' text-anchor='middle' font-size='11' fill='"+(sel===0?"#fff":"#6A5442")+"'>stacked encoder</text></g>";
+  h+=ln(270,85,320,150)+"<g class='pnode"+(sel===1?" sel":"")+"' data-i='1' tabindex='0' role='button' aria-label='Encoder states'><rect x='320' y='120' width='120' height='60' rx='10'/><text x='380' y='148' text-anchor='middle' font-size='13' font-weight='700' fill='"+(sel===1?"#fff":"#38251A")+"'>h and c</text><text x='380' y='166' text-anchor='middle' font-size='11' fill='"+(sel===1?"#fff":"#6A5442")+"'>128 + 128 numbers</text></g>"+ln(440,150,490,180);
+  h+="<g class='pnode"+(sel===2?" sel":"")+"' data-i='2' tabindex='0' role='button' aria-label='Decoder'><rect x='490' y='170' width='250' height='90' rx='10'/><text x='615' y='200' text-anchor='middle' font-size='13' font-weight='700' fill='"+(sel===2?"#fff":"#38251A")+"'>summary so far (14)</text><text x='615' y='222' text-anchor='middle' font-size='12' fill='"+(sel===2?"#fff":"#38251A")+"'>Embedding → LSTM(128) → Dense</text><text x='615' y='242' text-anchor='middle' font-size='11' fill='"+(sel===2?"#fff":"#6A5442")+"'>softmax over 347 words</text></g>"+ln(615,168,615,140)+"<text x='615' y='132' text-anchor='middle' font-size='12' fill='#7A3210'>next-word probabilities</text>";
+  svg.innerHTML=h;pick(svg,null,i=>{sel=i;r();});$("#md-out").innerHTML="<p style='margin:0'>"+N[sel]+"</p>"+(D.lstm_params?"<p style='margin:6px 0 0;font-size:15px'>Total trainable parameters in this model: <strong>"+D.lstm_params.toLocaleString()+"</strong>.</p>":"");}r();})();
+
+/* training curve */
+(function(){const Hh=D.hist,n=Hh.loss.length,sl=$("#tr-e"),svg=$("#tr-svg");sl.max=n;sl.value=n;const best=Hh.val_loss.indexOf(Math.min(...Hh.val_loss));
+ function r(){const e=+sl.value-1;$("#tr-ev").textContent=e+1;const W=640,H=260,L=48,B=34,mx=Math.max(...Hh.loss,...Hh.val_loss)*1.05,x=i=>L+i/(n-1)*(W-L-16),y=v=>H-B-v/mx*(H-B-16);let h="";
+  for(let k=0;k<=4;k++){const v=mx*k/4;h+="<line x1='"+L+"' x2='"+(W-10)+"' y1='"+y(v)+"' y2='"+y(v)+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-6)+"' y='"+(y(v)+4)+"' font-size='11' text-anchor='end' fill='#6A5442'>"+v.toFixed(1)+"</text>";}
+  h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+Hh.loss.map((v,i)=>x(i)+","+y(v)).join(" ")+"'/><polyline fill='none' stroke='#7A3210' stroke-width='3' stroke-dasharray='7 5' points='"+Hh.val_loss.map((v,i)=>x(i)+","+y(v)).join(" ")+"'/>";
+  for(let i=0;i<n;i+=Math.ceil(n/10))h+="<text x='"+x(i)+"' y='"+(H-16)+"' font-size='11' text-anchor='middle'>"+(i+1)+"</text>";
+  h+="<circle cx='"+x(e)+"' cy='"+y(Hh.loss[e])+"' r='6' fill='#B84A12'/><rect x='"+(x(e)-6)+"' y='"+(y(Hh.val_loss[e])-6)+"' width='12' height='12' fill='#7A3210'/><text x='"+(W-12)+"' y='20' text-anchor='end' font-size='12'>solid = train · dashed = validation</text><text x='"+(W/2)+"' y='"+(H-2)+"' text-anchor='middle' font-size='12'>epoch</text>";
+  svg.innerHTML=h;svg.setAttribute("aria-label","Training and validation loss over "+n+" epochs");
+  $("#tr-note").innerHTML="Epoch <strong>"+(e+1)+"</strong>: train loss <strong>"+Hh.loss[e].toFixed(3)+"</strong>, validation loss <strong>"+Hh.val_loss[e].toFixed(3)+"</strong>. Lowest validation loss "+Math.min(...Hh.val_loss).toFixed(3)+" at epoch "+(best+1)+"; training ran "+n+" epoch"+(n>1?"s":"")+" (of up to 60).";}
+ sl.addEventListener("input",r);r();})();
+
+/* greedy decode */
+(function(){const S=D.samples,sel=$("#gd-s"),sl=$("#gd-k");S.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(i+1)+". "+s[0].slice(0,60)+"…";sel.appendChild(o);});
+ function r(){const s=S[+sel.value],ws=s[2].split(" ").filter(Boolean),tot=ws.length+1;sl.max=tot;if(+sl.value>tot)sl.value=tot;const k=+sl.value;$("#gd-kv").textContent=k;$("#gd-a").innerHTML="<b>Article</b><br>"+esc(s[0])+" …";
+  const shown=ws.slice(0,k),done=k>ws.length;$("#gd-out").innerHTML="<div class='mono'>&lt;sos&gt; "+shown.map(w=>esc(w)).join(" ")+(done?" &lt;eos&gt;":" …")+"</div>";
+  $("#gd-ref").innerHTML="<b>Reference</b><br>"+esc(s[1]);const ok=s[1]===s[2];
+  $("#gd-note").textContent=k===0?"Step 0: the decoder starts from <sos> with the encoder's (h, c).":done?"Stopped at <eos>. "+(ok?"Matches the reference exactly.":"Compare with the reference above: the shape is right, but check the specific details."):"Each predicted word is fed back in as the next input.";}
+ sel.addEventListener("change",()=>{sl.value=0;r();});sl.addEventListener("input",r);sl.value=0;r();
+ const G=D.gru;hbars("#gc-p",[["LSTM model",D.lstm_params],["GRU model",G.params]],null,v=>v.toLocaleString(),110);$("#gc-p").insertAdjacentHTML("beforebegin","<h4 style='margin-top:0'>Parameters</h4>");
+ hbars("#gc-v",[["LSTM (60 epochs)",G.lstm_best],["GRU (15 epochs)",G.val]],x=>x[0].startsWith("GRU"),v=>v.toFixed(3),130);$("#gc-v").insertAdjacentHTML("beforebegin","<h4 style='margin-top:0'>Validation loss</h4>");
+ $("#gc-note").textContent="GRU training took "+G.secs+" seconds for 15 epochs in this run.";})();
+
+/* ROUGE */
+(function(){const prf=(o,p,r)=>{const pr=p?o/p:0,rc=r?o/r:0;return [pr,rc,pr+rc?2*pr*rc/(pr+rc):0];};
+ const ng=(t,n)=>{const c={};for(let i=0;i<=t.length-n;i++){const k=t.slice(i,i+n).join("\u0001");c[k]=(c[k]||0)+1;}return c;};
+ const ov=(a,b)=>{let s=0;for(const k in a)if(b[k])s+=Math.min(a[k],b[k]);return s;},tot=a=>Object.values(a).reduce((x,y)=>x+y,0);
+ const rn=(r,p,n)=>{const a=ng(r,n),b=ng(p,n);return prf(ov(a,b),tot(b),tot(a));};
+ const sb=t=>{const c={};for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const k=t[i]+"\u0001"+t[j];c[k]=(c[k]||0)+1;}return c;};
+ const lcs=(a,b)=>{const T=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)T[i][j]=a[i-1]===b[j-1]?T[i-1][j-1]+1:Math.max(T[i-1][j],T[i][j-1]);return T;};
+ function run(){const R=$("#rg-r").value.toLowerCase().split(/\s+/).filter(Boolean),P=$("#rg-p").value.toLowerCase().split(/\s+/).filter(Boolean);const T=lcs(R,P),l=T[R.length][P.length];
+  // backtrace lcs
+  let i=R.length,j=P.length;const inR=new Set(),inP=new Set();while(i>0&&j>0){if(R[i-1]===P[j-1]){inR.add(i-1);inP.add(j-1);i--;j--;}else if(T[i-1][j]>=T[i][j-1])i--;else j--;}
+  const sbR=sb(R),sbP=sb(P);const rows=[["ROUGE-1",rn(R,P,1)],["ROUGE-2",rn(R,P,2)],["ROUGE-L",prf(l,P.length,R.length)],["ROUGE-S",prf(ov(sbR,sbP),tot(sbP),tot(sbR))]];
+  $("#rg-b").innerHTML=rows.map(r=>"<tr><th class='rw' style='cursor:default'>"+r[0]+"</th>"+r[1].map(x=>"<td>"+x.toFixed(3)+"</td>").join("")+"</tr>").join("");
+  const chip=(w,on)=>"<span class='wchip"+(on?" p":"")+"' style='margin:2px'>"+esc(w)+"</span>";
+  $("#rg-lcs").innerHTML="<div><strong>Reference:</strong> "+R.map((w,k)=>chip(w,inR.has(k))).join("")+"</div><div><strong>Prediction:</strong> "+P.map((w,k)=>chip(w,inP.has(k))).join("")+"</div>";
+  $("#rg-note").textContent="Highlighted words form one longest common subsequence (length "+l+"). Precision divides the overlap by the prediction length, recall by the reference length.";}
+ $("#rg-r").addEventListener("input",run);$("#rg-p").addEventListener("input",run);run();
+ let m=2;function t(){const N=Object.keys(D.rt);hbars("#rt-bars",N.map(k=>[k,D.rt[k][m]]),null,v=>v.toFixed(3),110);$$("#rt-bars .bar i").forEach((e,i)=>e.style.width=Math.max(1,D.rt[N[i]][m]*100)+"%");$("#rt-note").textContent=D.exact!==undefined?"Exact-match rate of generated summary vs reference in this run: "+(D.exact*100).toFixed(1)+"%.":"";}
+ tabs($("#rt-tabs").parentNode,".tab",b=>{m=+b.dataset.m;t();});t();})();
+
+/* experiments + bottleneck */
+(function(){const E=[["Size","Units (64, 128, 256), embedding size, number of stacked layers."],["Regularization","Dropout and recurrent dropout, to reduce overfitting."],["Optimization","Learning rate, batch size, clipping threshold."],["Cell type","LSTM vs GRU, bidirectional encoder."],["Decoding","Beam search instead of greedy decoding: keep the best few candidates at every step."],["Data","More articles and a larger vocabulary, with sub-word tokens to handle rare names."],["Attention & Transformers","Preview of Sessions 9 to 11."]];
+ const tl=$("#ex-tabs");E.forEach((e,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=e[0];b.setAttribute("aria-selected",i===0);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));$("#ex-out").innerHTML="<p style='margin:0'><strong>"+e[0]+":</strong> "+e[1]+" One change at a time, each scored with the same ROUGE table.</p>";};});$$(".tab",tl)[0].click();
+ const svg=$("#bn-svg");function r(v){let h=AH;for(let i=0;i<5;i++){const x=20+i*70;h+=bx(x,140,60,40,"enc",true,12)+(i<4?ln(x+60,160,x+70,160):"");}
+  for(let i=0;i<3;i++){const x=440+i*80;h+=bx(x,20,66,40,"dec",false,12);if(i<2)h+=ln(x+66,40,x+80,40);}
+  if(v==="b"){h+=ln(350,160,440,60,"#7A3210")+"<text x='400' y='130' text-anchor='middle' font-size='12' fill='#7A3210'>one fixed-size state</text>";$("#bn-note").textContent="Today: the whole article must fit into one fixed-size state, and the decoder cannot look back.";}
+  else{const th=[1,4,2,3,1,1,5,2,3,1,1,2,1,4,1];let k=0;for(let d=0;d<3;d++)for(let i=0;i<5;i++){const w=[[1,1,5,2,1],[2,5,1,1,1],[1,1,1,2,6]][d][i];h+="<line x1='"+(50+i*70)+"' y1='140' x2='"+(473+d*80)+"' y2='60' stroke='#B84A12' stroke-opacity='"+Math.min(1,.15+w/7)+"' stroke-width='"+w+"'/>";}
+   $("#bn-note").textContent="Next: at every decoding step the decoder scores all encoder states and focuses on the most relevant ones. Line thickness illustrates attention weights (schematic, not computed).";}
+  svg.innerHTML=h;}
+ tabs($("#bn"),".tab",b=>r(b.dataset.v));r("b");})();
+})();
+</script></body></html>

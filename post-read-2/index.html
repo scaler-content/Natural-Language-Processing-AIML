@@ -1,0 +1,560 @@
+<!DOCTYPE html><html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NLP: Decoding Language Structure Post-Read</title>
+<style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.depwrap{overflow-x:auto}
+svg text{font-family:var(--sans)}
+.dtok{cursor:pointer}
+.dtok rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dtok:hover rect,.dtok:focus rect{stroke:var(--orange)}
+.dtok.sel rect{fill:var(--orange);stroke:var(--orange)}
+.dtok.sel text:first-of-type{fill:#fff}
+.dtok.rel rect{fill:var(--amber-wash);stroke:var(--amber);stroke-width:2.5}
+.ent{padding:1px 4px;border-radius:5px;border:1.5px solid var(--orange);background:var(--orange-wash)}
+.ent sup{font:700 10px var(--sans);letter-spacing:.05em;color:var(--rust);margin-left:3px}
+.ent.AREA,.ent.PRODUCT{background:var(--amber-wash);border-style:dashed;border-color:var(--rust)}
+.ent.wrong{border-color:var(--rust);text-decoration:underline wavy var(--rust)}
+.mat td,.mat th{padding:6px 10px;text-align:center;font:14px var(--mono)}
+.mat td.z{color:#B8A68B}
+.mat td.nz{background:var(--orange-wash);font-weight:700}
+.cloud{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:center;padding:22px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.cloud span{font-family:var(--serif);font-weight:700;color:var(--rust)}
+.cloud span.a{color:var(--orange)}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 2</div>
+ <h1>Decoding Language Structure: POS Tagging, Chunking, NER and TF-IDF Vectorization</h1>
+ <p>Extract grammatical and semantic structure from text with spaCy, then convert text into numerical features for the first time, and use both to answer a real business question.</p>
+ <div class="chips"><span>POS tagging</span><span>Chunking</span><span>Dependency parsing</span><span>Named entities</span><span>Bag of Words</span><span>TF-IDF</span><span>Word clouds</span></div>
+</div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#setup">Setup</a></li><li><a href="#pos">1 · POS tagging</a></li><li><a href="#chunk">2 · Chunking</a></li><li><a href="#dep">3 · Dependencies</a></li><li><a href="#ner">4 · NER</a></li><li><a href="#vec">5 · Vectorization</a></li><li><a href="#cloud">6 · Word clouds</a></li><li><a href="#brief">Briefing</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+
+<section class="sec" id="intro">
+ <div class="story"><span class="num">Where we left the story</span>
+  <p>Arjun, FreshCart's first data hire, turned four messy sources into one clean corpus, and a first frequency chart pointed toward late and damaged deliveries. Meera, the CEO, came back with sharper questions:</p>
+  <blockquote>“Which products are being damaged? Which areas have late deliveries? And is the 41-minute delivery time in the operations report connected to what customers write?”</blockquote>
+  <p style="margin:0">Cleaned words alone cannot answer these. Each question needs <em>structure</em>: a product is a noun, an area is a place, and “damaged” describes the product. So we need tools that understand the roles words play, and then a way to convert text into numbers so a model can use it.</p></div>
+</section>
+
+<section class="sec" id="setup">
+ <span class="num">Setup</span><h2>Two versions of the same text</h2>
+ <p>The file saved at the end of Session 1 holds two columns that serve different jobs.</p>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Column: <code>text</code></div><p style="margin:0">The original, with capital letters and punctuation. Use it to find people, places and grammar.</p></div>
+  <div class="card" style="margin:0"><div class="ctitle">Column: <code>clean_text</code></div><p style="margin:0">Lowercase words only. Use it for counting and vectorizing.</p></div>
+ </div>
+ <p>Grammar and entity detection depend on capitalization and punctuation, so they use the original text. Using the right version for the right job is a skill in itself.</p>
+ <details class="code"><summary>Show the condensed Session 1 pipeline</summary>
+<pre><code>def basic_clean(text, keep_numbers=False):
+    text = text.lower()
+    text = url_pattern.sub(" ", text)
+    text = email_pattern.sub(" ", text)
+    text = expand_contractions(text)
+    text = text.translate(space_punct)
+    if not keep_numbers:
+        text = re.sub(r"\d+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+def preprocess(text, lemmatize=True, stop_words=final_stop_words):
+    doc = nlp_light(basic_clean(text))
+    tokens = []
+    for token in doc:
+        if token.is_space or not token.is_alpha or token.lower_ in stop_words:
+            continue
+        tokens.append(token.lemma_.lower() if lemmatize else token.text)
+    return tokens</code></pre></details>
+ <h3>New data: the support team's complaint log</h3>
+ <p>The Session 1 sample contains almost no place names or dates. To answer Meera's questions about areas and products, support sends a short log of complaints from different parts of Bengaluru, added to the corpus. The data is small and fictional so every result can be read by eye; the code does not change when the data grows.</p>
+ <div class="card"><details class="reveal" open><summary>The eleven complaints</summary><ol id="log" style="margin:10px 0 0;padding-left:22px"></ol></details></div>
+</section>
+
+<!-- 1 POS -->
+<section class="sec" id="pos">
+ <span class="num">Section 1</span><h2>Part-of-speech (POS) tagging</h2>
+ <p>Every word plays a grammatical role. POS tagging labels each word with that role.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🍳</span><div><strong>Analogy.</strong> In a kitchen, nouns are the ingredients (eggs, tomatoes, rider), verbs are the actions (chop, deliver, arrive), and adjectives are the descriptions on the label (fresh, damaged, late). A recipe makes sense only when you know which words are which.</div></div>
+ <h3>Two levels of tags</h3>
+ <div class="tw"><table><thead><tr><th>Attribute</th><th>Level</th><th>“delivered”</th><th>“eggs”</th></tr></thead><tbody>
+  <tr><td><code>.pos_</code></td><td>Coarse, universal tags shared across languages</td><td>VERB</td><td>NOUN</td></tr>
+  <tr><td><code>.tag_</code></td><td>Fine-grained (Penn Treebank style, English only)</td><td>VBD (past tense verb)</td><td>NNS (plural noun)</td></tr></tbody></table></div>
+ <p>Common coarse tags: NOUN, PROPN (proper noun), VERB, AUX (auxiliary verb such as “was”), ADJ, ADV, ADP (preposition), DET (determiner), PRON, NUM, PUNCT.</p>
+
+ <h3>The Doc, Token and Span objects</h3>
+ <p>Calling <code>nlp(text)</code> returns a <strong>Doc</strong>: a sequence of <strong>Token</strong> objects, each carrying its text, lemma, POS tag and more. A slice of a Doc is a <strong>Span</strong>.</p>
+ <div class="card"><div class="ctitle">Click a token to inspect it</div>
+  <div id="pos-toks" role="group" aria-label="Tokens"></div>
+  <div id="pos-out" class="callout tan" aria-live="polite" style="margin-bottom:0"></div>
+  <p style="margin:10px 0 0;font-size:15px;color:var(--muted)">Sentence: “FreshCart delivered the damaged eggs to Priya in Koramangala on Friday.” — 12 tokens; the slice <code>doc[3:5]</code> (“damaged eggs”) is a Span. <code>spacy.explain</code> looks up any tag you cannot remember.</p></div>
+
+ <h3>Context decides the tag</h3>
+ <p>The same word can play different roles in different sentences. A dictionary cannot decide the tag; the tagger uses the surrounding words.</p>
+ <div class="card" id="ctx"><div class="tabs" role="group" aria-label="Example sentence">
+   <button class="tab" data-i="0" aria-selected="true">“I order milk every week.”</button>
+   <button class="tab" data-i="1" aria-selected="false">“My order arrived late.”</button>
+   <button class="tab" data-i="2" aria-selected="false">“I was running late because of the rain.”</button></div>
+  <div class="mono" id="ctx-out" aria-live="polite"></div><p id="ctx-note" style="margin:8px 0 0"></p></div>
+
+ <h3>Why tag the original text</h3>
+ <p>Taggers learned from normally written text and rely on capital letters to spot proper nouns.</p>
+ <div class="card" id="case"><div class="tabs" role="group" aria-label="Casing">
+   <button class="tab" data-c="0" aria-selected="true">Original</button><button class="tab" data-c="1" aria-selected="false">Lowercased</button></div>
+  <div id="case-toks"></div><p id="case-note" style="margin:8px 0 0"></p></div>
+ <div class="callout"><strong class="k">Rule</strong><p>Tag, parse and extract entities first; only then lowercase and clean for counting.</p></div>
+ <p>For a whole corpus use <code>nlp.pipe(texts, batch_size=16)</code>, which processes many texts efficiently in batches. POS tags then let you filter by meaning: look at <strong>adjectives</strong> to see how customers describe things, and at <strong>verbs</strong> to see what happens. For practice, count the most common proper nouns (<code>PROPN</code>) in the corpus and see what kind of words appear.</p>
+ <div class="quiz" data-q="Q1. What is the key difference between spaCy's .pos_ and .tag_ attributes?" data-a="1" data-opts='[".pos_ is only for verbs while .tag_ is for nouns",".pos_ gives a coarse universal tag, .tag_ gives a fine-grained tag",".tag_ works only on lowercase text, .pos_ does not",".pos_ requires the dependency parser, .tag_ does not"]' data-e=".pos_ is the coarse, universal tag shared across languages; .tag_ is the fine-grained, English-specific tag."></div>
+</section>
+
+<!-- 2 chunk -->
+<section class="sec" id="chunk">
+ <span class="num">Section 2</span><h2>Shallow parsing (chunking)</h2>
+ <p>POS tags label single words, but meaning often sits in groups: “heavy rain”, “the crushed tomatoes” and “a second warehouse” each behave as one unit. <strong>Chunking</strong> groups words into such phrases without building a full grammar tree. The most useful is the <strong>noun chunk</strong>: a noun together with the words that modify it.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧱</span><div><strong>Analogy.</strong> A LEGO set has single bricks (words) and small assembled pieces (phrases), such as a wheel or a window. Chunking is spotting the assembled pieces.</div></div>
+ <div class="card"><div class="ctitle">Noun chunks · click a chunk</div>
+  <div class="mono" id="chunk-sent" style="line-height:2.2"></div>
+  <div class="tw"><table><thead><tr><th>Chunk</th><th>Root</th><th>Root dependency</th><th>Attached to</th></tr></thead><tbody id="chunk-tb"></tbody></table></div>
+  <p style="margin:0">Every chunk has a <strong>root</strong>, the main noun it is built around: “a crushed box” has the root “box”. <code>root_dep</code> and <code>attached_to</code> come from dependency parsing, next.</p></div>
+ <p>Chunks often contain articles and pronouns that add nothing, so counting phrases means dropping DET, PRON and PUNCT tokens and using lemmas — then “the eggs” and “eggs” count together.</p>
+ <h3>Chunking by pattern</h3>
+ <p>A noun chunk is simply a pattern over POS tags, and you can write your own. spaCy's <code>Matcher</code> finds sequences such as “adjective followed by noun”. Session 1's regex patterns matched <em>characters</em>; these match <em>grammar</em>, something a character-level regex can never express.</p>
+<pre><code>from spacy.matcher import Matcher
+matcher = Matcher(nlp.vocab)
+matcher.add("ADJ_NOUN", [[{"POS": "ADJ"}, {"POS": "NOUN"}]])</code></pre>
+ <p>Pairs like “heavy rain” or “damaged item” tell us which things are described and how — richer than a flat list of words.</p>
+ <div class="quiz" data-q="Q2. What does a spaCy noun chunk capture that a single POS tag cannot?" data-a="2" data-opts='["The sentiment score of the surrounding sentence","The exact character position of the first letter","A noun together with the words that modify it","The language the document was originally written in"]' data-e="A noun chunk groups a noun with its modifiers (like “the crushed tomatoes”) into one meaningful unit."></div>
+</section>
+
+<!-- 3 dep -->
+<section class="sec" id="dep">
+ <span class="num">Section 3</span><h2>Dependency parsing</h2>
+ <p>Chunking groups words. <strong>Dependency parsing</strong> finds how words <em>relate</em>.</p>
+ <div class="tw"><table><thead><tr><th></th><th>Constituency parsing</th><th>Dependency parsing</th></tr></thead><tbody>
+  <tr><td><strong>Idea</strong></td><td>Nested phrases: a sentence contains a noun phrase and a verb phrase, which contain smaller phrases</td><td>Direct links between words: each word depends on one “head” word</td></tr>
+  <tr><td><strong>Output</strong></td><td>A phrase tree</td><td>A tree of word-to-word links with labels</td></tr>
+  <tr><td><strong>Good for</strong></td><td>Studying grammar structure</td><td>Finding who did what to whom</td></tr>
+  <tr><td><strong>In spaCy</strong></td><td>Not provided</td><td>The default parser</td></tr></tbody></table></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🏢</span><div><strong>Analogy.</strong> A constituency tree is a company's department boxes (Sales contains Team A, which contains Priya). A dependency tree is a reporting chart of individuals: each employee has exactly one manager. In a sentence, the main verb is the CEO and every other word reports to someone.</div></div>
+
+ <h3>Explore a parse</h3>
+ <p>Arrows run from the head to the word that depends on it. Click a word to see its head and children.</p>
+ <div class="card"><div class="depwrap"><svg id="dep-svg" role="img" aria-label="Dependency parse of: The rider delivered the crushed tomatoes to Priya late." style="min-width:700px;width:100%;height:auto"></svg></div>
+  <div id="dep-out" class="callout tan" aria-live="polite" style="margin:10px 0 0"></div></div>
+ <p>Every token has a <code>dep_</code> label (its role), a <code>head</code> (its manager) and <code>children</code> (the words that report to it).</p>
+ <div class="tw"><table><thead><tr><th>Label</th><th>Meaning</th><th>Example above</th></tr></thead><tbody>
+  <tr><td><code>nsubj</code></td><td>Subject of a verb</td><td>rider</td></tr><tr><td><code>dobj</code></td><td>Direct object</td><td>tomatoes</td></tr>
+  <tr><td><code>amod</code></td><td>Adjective modifying a noun</td><td>crushed</td></tr><tr><td><code>det</code></td><td>Determiner</td><td>the</td></tr>
+  <tr><td><code>prep</code> / <code>pobj</code></td><td>Preposition and its object</td><td>to, Priya</td></tr><tr><td><code>neg</code></td><td>Negation</td><td>not</td></tr></tbody></table></div>
+ <p>The head of “crushed” is “tomatoes”, which tells us <em>what</em> is damaged.</p>
+ <div class="card"><h4 style="margin-top:0">AI task: decode a dependency label</h4><ol style="margin:0 0 8px"><li>Pick a label that still feels unclear (for example <code>prep</code>, <code>pobj</code> or <code>acomp</code>).</li><li>Ask an AI assistant to explain it in plain English with a new example sentence.</li><li>Run that sentence through <code>nlp()</code> and print each token's <code>.dep_</code> and <code>.head</code> to check the explanation against what spaCy actually outputs.</li></ol><p style="margin:0"><strong>Reflect:</strong> Did the AI's example match spaCy's real behavior, or did you need to correct it?</p></div>
+
+ <h3>Three uses of the parse</h3>
+ <div class="card" id="uses"><div class="tabs" role="tablist" aria-label="Uses of dependency parsing">
+   <button class="tab" data-u="svo" aria-selected="true">1 · Who did what?</button><button class="tab" data-u="desc" aria-selected="false">2 · What is described?</button><button class="tab" data-u="neg" aria-selected="false">3 · Negation</button></div>
+  <div id="uses-out" aria-live="polite"></div></div>
+ <div class="callout"><strong class="k">Read a sample</strong><p>Parsers are statistical and sometimes wrong, especially on short, messy chat text. Always read a sample of the output.</p></div>
+ <div class="quiz" data-q="Q3. In a dependency parse, what does the head of a token represent?" data-a="1" data-opts='["The first word that appears in the sentence","The word a given token is grammatically connected to","The longest word found anywhere in the document","The stop word closest to the token in the sentence"]' data-e="Every token links to a head: the word it depends on grammatically, forming the parse tree."></div>
+</section>
+
+<!-- 4 ner -->
+<section class="sec" id="ner">
+ <span class="num">Section 4</span><h2>Named entity recognition</h2>
+ <p>A <strong>named entity</strong> is a real-world thing with a name: a person, a company, a place, a date, an amount of money. NER finds these spans and labels them.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🖍️</span><div><strong>Analogy.</strong> Reading a newspaper with colored highlighters — one for people, one for places, one for money, one for dates. NER does the highlighting automatically.</div></div>
+ <div class="tw"><table><thead><tr><th>Label</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+  <tr><td>PERSON</td><td>People</td><td>Rahul Menon</td></tr><tr><td>ORG</td><td>Companies, agencies</td><td>FreshCart</td></tr><tr><td>GPE</td><td>Countries, cities</td><td>Bengaluru</td></tr><tr><td>LOC</td><td>Other locations</td><td>Hosur Road</td></tr>
+  <tr><td>DATE</td><td>Dates and periods</td><td>3 October, ten days</td></tr><tr><td>TIME</td><td>Times and durations</td><td>70 minutes</td></tr><tr><td>MONEY</td><td>Amounts</td><td>Rs. 250</td></tr><tr><td>CARDINAL</td><td>Plain numbers</td><td>Three</td></tr></tbody></table></div>
+
+ <h3>Default model vs. our business vocabulary</h3>
+ <p>The real value of NER is turning free text into structured information. But the default model is small and general-purpose, not trained on Bengaluru neighbourhoods, so it misses things or files them under surprising labels. NER is a tool you evaluate, not an oracle. Choose a complaint and switch between the default model and one with an <code>EntityRuler</code>.</p>
+ <div class="card" id="nerbox">
+  <label for="ner-sel">Complaint</label><select id="ner-sel"></select>
+  <div class="tabs" role="group" aria-label="Pipeline" style="margin-top:12px"><button class="tab" data-m="def" aria-selected="true">Default model</button><button class="tab" data-m="rul" aria-selected="false">With EntityRuler</button></div>
+  <div class="mono" id="ner-out" style="line-height:2.3" aria-live="polite"></div><p id="ner-note" style="margin:8px 0 0"></p></div>
+ <p>An <code>EntityRuler</code> marks exact names we already know: FreshCart as an organization, the delivery areas as a new <code>AREA</code> label and grocery items as a new <code>PRODUCT</code> label. It is added <em>before</em> the default <code>ner</code> component, so our rules take priority. A second pipeline is built so earlier cells stay unchanged.</p>
+<pre><code>nlp_ner = spacy.load("en_core_web_sm")
+ruler = nlp_ner.add_pipe("entity_ruler", before="ner")
+patterns = [{"label": "ORG", "pattern": "FreshCart"},
+            {"label": "GPE", "pattern": "Bengaluru"}]
+patterns += [{"label": "AREA", "pattern": a} for a in areas]
+patterns += [{"label": "PRODUCT", "pattern": [{"LOWER": p}]} for p in products]
+ruler.add_patterns(patterns)</code></pre>
+ <div class="card"><h4 style="margin-top:0">AI task: entity patterns for a new business</h4><ol style="margin:0 0 8px"><li>Choose another business (a hospital, a ride-hailing app, a university help desk).</li><li>Ask an AI assistant for 2 custom entity labels (for example <code>SYMPTOM</code> or <code>ROUTE</code>) with 5–6 example terms each.</li><li>Write the <code>EntityRuler</code> patterns yourself and test them on a sentence you write.</li></ol><p style="margin:0"><strong>Reflect:</strong> Did you need to narrow or correct any suggested terms to avoid false matches?</p></div>
+ <div class="quiz" data-q="Q4. Why was an EntityRuler added before spaCy's default NER component?" data-a="3" data-opts='["To make the pipeline run on raw text without tokenizing it","To lemmatize entities before they are labeled as PERSON","To replace POS tagging with a faster grammar checker","To label known business terms the default model would miss"]' data-e="The default model does not know FreshCart's areas or products by name, so the EntityRuler adds those as exact-match rules."></div>
+
+ <h3>Answering Meera: which areas, which products, which problems?</h3>
+ <p>Three ideas from this session combine: <strong>NER</strong> gives the area and product in a sentence; <strong>lemmas</strong> match “delayed” with “delay” and “crushed” with “crush”; and a small <strong>keyword list</strong> says whether the sentence is about lateness or damage. The keyword list is deliberately simple. No model was trained.</p>
+<pre><code>LATE_TERMS   = {"late", "delay", "delayed", "wait", "waited", "slow", "stuck"}
+DAMAGE_TERMS = {"damage", "damaged", "crush", "crushed", "break", "broken",
+                "smash", "smashed", "warm", "spoil", "spoiled"}</code></pre>
+ <div class="card" id="mchart"><div class="ctitle">Complaint sentences that name an area or product</div>
+  <div class="tabs" role="group" aria-label="Group by"><button class="tab" data-g="area" aria-selected="true">By delivery area</button><button class="tab" data-g="prod" aria-selected="false">By product</button></div>
+  <svg id="mc-svg" style="width:100%;height:auto" role="img"></svg>
+  <p style="margin:6px 0 0;font-size:14.5px;color:var(--muted)">Counts come from running the notebook's pipeline over the Session 1 sample texts plus the complaint log. A sentence can count for both issues; exact counts can shift slightly with the spaCy model version.</p></div>
+ <p>Whitefield stands out for late deliveries (3 sentences), and two of those three mention rain — consistent with the operations report, where average delivery time rose from 28 to 41 minutes in heavy-rain weeks. Koramangala stands out for damage (2), with eggs, tomatoes and milk each appearing in damage sentences, pointing to packaging and cold storage rather than riders.</p>
+ <div class="callout"><strong class="k">The weakness</strong><p>The last log entry, “In Whitefield the eggs were not fresh, and the delivery was not on time”, is a lateness complaint the keyword list cannot see, because the word “late” never appears. Keyword lists miss negated and paraphrased language. Lexicon-based sentiment analysis (Session 3) addresses that gap.</p></div>
+</section>
+
+<!-- 5 vec -->
+<section class="sec" id="vec">
+ <span class="num">Section 5</span><h2>Vectorization</h2>
+ <p>Machine learning models need <strong>numbers</strong>. Vectorization converts each document into a vector — a list of numbers.</p>
+ <h3>5.1 Bag of Words</h3>
+ <div class="analogy"><span class="ic" aria-hidden="true">🛒</span><div><strong>Analogy.</strong> Each document is a shopping list. Ignore the order and count how many times each item appears. Every document becomes a row of counts, with one column per word in the vocabulary.</div></div>
+ <p>Three tiny documents make the idea visible. Edit them to see the matrix change.</p>
+ <div class="card" id="bow">
+  <label for="bow-in">Documents (one per line)</label>
+  <textarea id="bow-in" style="min-height:80px">late delivery damaged eggs
+late delivery refund
+fresh eggs fast delivery</textarea>
+  <div class="tw"><table class="mat"><thead id="bow-h"></thead><tbody id="bow-b"></tbody></table></div>
+  <p id="bow-note" style="margin:0"></p></div>
+ <p>Most cells are zero. Real vocabularies hold tens of thousands of words, so libraries store these matrices in a <strong>sparse</strong> format; converting to a dense table with <code>.toarray()</code> is fine only for tiny data and never for a large corpus. A word in every document, like “delivery”, gets a high count everywhere — which does not help tell documents apart.</p>
+
+ <h3>5.2 TF-IDF</h3>
+ <p>Counting lets frequent words dominate even when they say little about any one document. <strong>TF-IDF</strong> fixes that.</p>
+ <ul><li><strong>TF</strong> — how often a term appears in this document.</li><li><strong>IDF</strong> — how rare the term is across all documents; terms in few documents get higher weight.</li><li><strong>TF-IDF = TF × IDF</strong></li></ul>
+ <div class="card"><div class="ctitle">scikit-learn's smoothed IDF</div>
+  <p style="font:700 20px var(--serif);text-align:center;margin:0">idf(t) = ln( (1 + n) / (1 + df(t)) ) + 1</p>
+  <p style="margin:10px 0 0;text-align:center;font-size:15px;color:var(--muted)">n = number of documents · df(t) = number of documents containing the term · each row is then scaled to unit length</p></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🧂</span><div><strong>Analogy.</strong> Salt appears in almost every recipe, so seeing “salt” tells you nothing about a dish. Saffron appears in few, so seeing “saffron” tells you a lot. TF-IDF gives saffron the higher weight.</div></div>
+ <p>Verify the formula on the same three documents: pick a document and compare raw counts with TF-IDF weights.</p>
+ <div class="card" id="tfidf"><div class="tabs" role="group" aria-label="Choose document" id="tf-tabs"></div>
+  <div class="tw"><table><thead><tr><th>Term</th><th>df</th><th>IDF</th><th>Count (TF)</th><th>TF-IDF (normalized)</th></tr></thead><tbody id="tf-b"></tbody></table></div>
+  <p id="tf-note" style="margin:0"></p></div>
+ <p>“delivery” is in every document, so it gets the lowest possible IDF (1.0000). “refund” is in just one, so it gets the highest (1.6931). That is exactly the behavior we wanted. On the full FreshCart corpus, this is why the top TF-IDF terms of the support chat are its <em>distinctive</em> words, not its frequent ones.</p>
+ <div class="quiz" data-q="Q5. Why does TF-IDF give a word like “delivery” a low weight if it appears in every document?" data-a="0" data-opts='["Common words across all documents carry little distinguishing power","TF-IDF only scores adjectives, never nouns like “delivery”","Short words always receive a weight of exactly zero","The vectorizer deletes any word longer than ten characters"]' data-e="A term appearing in nearly every document has a low inverse-document-frequency score, so it cannot help tell documents apart."></div>
+
+ <h3>Beyond single words: n-grams</h3>
+ <p>Single words lose local context. <strong>Bigrams</strong> (pairs of neighbouring words) keep a little of it, so “not fresh” can become one feature (<code>TfidfVectorizer(ngram_range=(1, 2))</code>). One caveat: Session 1's stop word removal already dropped words in between, so some bigrams join words that were not adjacent in the original sentence.</p>
+
+ <h3>What can vectors do? A first search engine</h3>
+ <p>Once documents are vectors, we can measure how close they are. <strong>Cosine similarity</strong> compares the angle between two vectors: 1 means identical direction, 0 means no shared words. The query is turned into the same kind of vector using the <em>same fitted</em> vectorizer. Try a query against the three documents above.</p>
+ <div class="card" id="srch"><label for="sq">Query</label><input type="text" id="sq" value="late delivery"><div class="bars" id="sres" style="margin-top:12px"></div><p id="snote" style="margin:8px 0 0;font-size:15px;color:var(--muted)"></p></div>
+
+ <h3>Where BoW and TF-IDF fall short</h3>
+ <p>Both treat every word as an unrelated column; they do not know that “fast” and “speedy” mean the same thing.</p>
+ <div class="card" id="syn"><div class="row"><div class="pane"><label for="s1">Sentence A</label><input type="text" id="s1" value="fast delivery"></div><div class="pane"><label for="s2">Sentence B</label><input type="text" id="s2" value="speedy shipping"></div></div>
+  <p style="margin:12px 0 0;font-size:18px">Cosine similarity: <strong id="syn-out"></strong></p><p id="syn-note" style="margin:4px 0 0"></p></div>
+ <h3>Preview: word embeddings</h3>
+ <p>Embeddings give each word a dense vector learned from large amounts of text, so words used in similar ways end up close together. They are built in Session 5, including semantic search that finds “speedy shipping” when you ask for “fast delivery”.</p>
+ <div class="tw"><table><thead><tr><th></th><th>BoW and TF-IDF</th><th>Word embeddings (Session 5)</th></tr></thead><tbody>
+  <tr><td><strong>Vector size</strong></td><td>Vocabulary size (very large, mostly zeros)</td><td>Small and dense (e.g. 100 to 300 numbers)</td></tr>
+  <tr><td><strong>Similar words</strong></td><td>Unrelated columns</td><td>Nearby points</td></tr>
+  <tr><td><strong>Word order</strong></td><td>Ignored</td><td>Captured by later models</td></tr>
+  <tr><td><strong>Training needed</strong></td><td>Just counting</td><td>Learned from large text collections</td></tr></tbody></table></div>
+ <p>TF-IDF is still a strong baseline: fast, cheap and easy to explain. When someone asks whether a big model is really needed, try TF-IDF first.</p>
+ <div class="card"><h4 style="margin-top:0">AI task: build intuition for embeddings</h4><ol style="margin:0 0 8px"><li>Ask an AI assistant to explain embeddings with an analogy that is not a “map of meanings”.</li><li>Ask for two real-world products or features that likely use embeddings or semantic search.</li><li>Verify one of them with a quick web search.</li></ol><p style="margin:0"><strong>Reflect:</strong> In one sentence, why is “fast” and “speedy” being far apart in a TF-IDF vector a limitation rather than a bug?</p></div>
+</section>
+
+<!-- 6 cloud -->
+<section class="sec" id="cloud">
+ <span class="num">Section 6</span><h2>Word clouds</h2>
+ <p>A <strong>word cloud</strong> displays words as a picture: larger words appear more often (or carry higher weight). It is a quick overview of a text collection. Weights can come from raw counts or from summed TF-IDF — the same words can grow or shrink between the two.</p>
+ <h3>What a word cloud cannot tell us</h3>
+ <p>Build a text from a negated phrase repeated 20 times, plus “late” 5 times and “refund” 3 times, then look at the cloud.</p>
+ <div class="card" id="wc"><div class="tabs" role="group" aria-label="View"><button class="tab" data-w="cloud" aria-selected="true">The word cloud</button><button class="tab" data-w="text" aria-selected="false">What was actually said</button></div>
+  <div class="cloud" id="wc-out" aria-live="polite"></div><p id="wc-note" style="margin:8px 0 0"></p></div>
+ <div class="tw"><table><thead><tr><th>A word cloud can</th><th>A word cloud cannot</th></tr></thead><tbody>
+  <tr><td>Give a quick overview of the dominant vocabulary</td><td>Show context or negation (“not fresh” shows up as “fresh”)</td></tr>
+  <tr><td>Reveal obvious preprocessing problems (leftover stop words, junk tokens)</td><td>Measure sentiment or tell positive from negative</td></tr>
+  <tr><td>Communicate a theme to a non-technical audience</td><td>Show relationships between words</td></tr>
+  <tr><td>Compare two cleaned text collections side by side</td><td>Prove importance: size reflects frequency or weight, not value to the business</td></tr></tbody></table></div>
+ <p>Layout is random: position and color mean nothing, and results change with every preprocessing choice from Session 1. Use a word cloud as a first look or a cover picture, never as final evidence; back any claim with a table or chart.</p>
+</section>
+
+<section class="sec" id="brief">
+ <span class="num">Wrapping up</span><h2>The briefing for Meera</h2>
+ <p>Results from this session combine into a short briefing, generated directly from the data.</p>
+ <div class="card"><div class="ctitle">Briefing for Meera</div>
+  <table><tbody>
+   <tr><td><strong>Area with the most late-delivery complaints</strong></td><td>Whitefield</td></tr>
+   <tr><td><strong>Area with the most damage complaints</strong></td><td>Koramangala</td></tr>
+   <tr><td><strong>Late complaints that mention rain</strong></td><td>2 of 9 late sentences overall (2 of the 3 in Whitefield)</td></tr></tbody></table>
+  <p style="margin:12px 0 0;color:var(--muted);font-size:15px"><strong>Caveat:</strong> this is a small sample and a simple keyword list. Negated phrases such as “not on time” were missed.</p></div>
+ <div class="story"><span class="num">The story closes</span>
+  <p>Arjun walks into Meera's office with three findings:</p>
+  <ul><li><strong>Late deliveries cluster in Whitefield</strong>, and most of those complaints mention heavy rain, matching the operations report's rise from 28 to 41 minutes in rainy weeks.</li><li><strong>Damaged items cluster in Koramangala</strong>, mostly eggs, tomatoes and milk, pointing to packaging and cold storage rather than riders.</li><li><strong>Positive voices exist too:</strong> Indiranagar customers praise fresh vegetables and friendly riders, so the product itself is not the problem.</li></ul>
+  <blockquote>“So I don't need to fix everything. I need more riders in Whitefield when it rains, and better boxes for eggs and milk in Koramangala. And that second warehouse near Hosur Road suddenly makes sense. Approve the pilot.”</blockquote>
+  <p style="margin:0">Arjun adds one honest note: the sample is small, the keyword list misses phrases like “not on time”, and the numbers should be confirmed on the full data before the plan is scaled up. What carried the team from messy text to a decision was cleaning, tokens, grammar, entities and numbers — each simple on its own.</p></div>
+</section>
+
+<section class="sec" id="recap">
+ <span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li>POS tagging labels each word's role: <code>.pos_</code> coarse, <code>.tag_</code> fine. A <code>Doc</code> holds <code>Token</code>s; a slice is a <code>Span</code>.</li>
+   <li>Chunking groups words into phrases; noun chunks and pattern matching both work from POS tags.</li>
+   <li>Dependency parsing links each word to its head — used for subject-verb-object facts, adjective-noun descriptions and negation.</li>
+   <li>NER finds people, organizations, places, dates and money; an <code>EntityRuler</code> adds business labels.</li>
+   <li>Bag of Words counts; TF-IDF down-weights words that appear everywhere; cosine similarity compares documents.</li>
+   <li>Embeddings (Session 5) address the fact that BoW and TF-IDF cannot see meaning.</li>
+   <li>Word clouds give a quick overview but cannot show context, sentiment or importance.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes to avoid</div><ul style="margin:0;padding-left:20px">
+   <li>Lowercasing and stripping punctuation before POS tagging, parsing or NER.</li><li>Trusting model output without reading a sample.</li><li>Converting a large sparse matrix to a dense table.</li><li>Fitting a vectorizer on new queries instead of reusing the fitted one.</li><li>Treating a word cloud as evidence.</li></ul></div></div>
+ <div class="callout tan" style="margin-top:22px"><strong class="k">Looking ahead</strong><p>The keyword approach to emotions was crude. Session 3 introduces lexicon-based sentiment and emotion analysis, which handle the cases our list missed.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 2 (Post-Read)</footer>
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});
+ links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;
+ q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';
+ const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);
+  b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+
+const LOG=["On 3 October, Rahul Menon from Koramangala complained that his tomatoes arrived crushed, and his refund of Rs. 250 took ten days.","Ananya Rao said the milk delivered to Indiranagar on Friday was warm, and she paid 499 rupees for the order.","Customers in Whitefield waited nearly 70 minutes for eggs and rice during the heavy rain last week.","The delivery to Mr. Kapoor in HSR Layout was delayed by 40 minutes because the navigation app sent the rider through a closed road.","Sneha Iyer cancelled her FreshCart subscription on 14 October after her eggs arrived broken in Koramangala for the second time.","Three customers in Whitefield reported late deliveries of milk on Saturday.","The packaging team promised new cold storage boxes for eggs and milk by December.","Indiranagar customers praised the fresh vegetables and friendly riders.","FreshCart plans to open a second warehouse near Hosur Road in January to cut delivery times in HSR Layout and Koramangala.","A rider named Imran Sheikh was stuck in heavy rain near Whitefield, and the customer's bananas were delayed by 55 minutes.","In Whitefield the eggs were not fresh, and the delivery was not on time."];
+$("#log").innerHTML=LOG.map(l=>"<li>"+esc(l)+"</li>").join("");
+
+/* POS tokens (real spaCy output) */
+const POS=[["FreshCart","PROPN","proper noun","NNP","noun, proper singular"],["delivered","VERB","verb","VBD","verb, past tense"],["the","DET","determiner","DT","determiner"],["damaged","VERB","verb","VBN","verb, past participle"],["eggs","NOUN","noun","NNS","noun, plural"],["to","ADP","adposition","IN","conjunction, subordinating or preposition"],["Priya","PROPN","proper noun","NNP","noun, proper singular"],["in","ADP","adposition","IN","conjunction, subordinating or preposition"],["Koramangala","PROPN","proper noun","NNP","noun, proper singular"],["on","ADP","adposition","IN","conjunction, subordinating or preposition"],["Friday","PROPN","proper noun","NNP","noun, proper singular"],[".","PUNCT","punctuation","." ,"punctuation mark, sentence closer"]];
+(function(){const box=$("#pos-toks");POS.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.className="tok";b.style.cursor="pointer";b.innerHTML=esc(p[0])+" <small style='color:var(--muted)'>"+p[1]+"</small>";
+ b.onclick=()=>{$$(".tok",box).forEach(x=>x.classList.remove("hl"));b.classList.add("hl");$("#pos-out").innerHTML="<p style='margin:0'><strong>“"+esc(p[0])+"”</strong> (token "+i+")<br><code>pos_</code> = "+p[1]+" (coarse: "+p[2]+")<br><code>tag_</code> = "+esc(p[3])+" (fine: "+p[4]+")</p>";};box.appendChild(b);});$$(".tok",box)[1].click();})();
+
+/* context */
+(function(){const C=[["order","VERB","VBP","Here “order” does verb work: the thing someone does (I order milk).","I order milk every week."],["order","NOUN","NN","Here “order” is a thing: a noun (My order arrived).","My order arrived late."],["running","VERB","VBG","“running” ends in -ing but is doing verb work in “was running”: VBG, a present participle, read from what comes before (“was”) and after (“late”). Change it to “Running is good exercise” and the tag changes, because the role changed, not the spelling.","I was running late because of the rain."]];
+ function r(i){const c=C[i];$("#ctx-out").innerHTML=esc(c[4])+"\n→ ("+esc(c[0])+", <mark>"+c[1]+"</mark>, "+c[2]+")";$("#ctx-note").textContent=c[3];}
+ tabs($("#ctx"),".tab",b=>r(+b.dataset.i));r(0);})();
+/* case */
+(function(){const O=[["Priya","PROPN"],["complained","VERB"],["to","ADP"],["FreshCart","PROPN"],["about","ADP"],["eggs","NOUN"],["delivered","VERB"],["in","ADP"],["Koramangala","PROPN"],[".","PUNCT"]];
+ const L=[["priya","PROPN"],["complained","VERB"],["to","ADP"],["freshcart","NOUN"],["about","ADP"],["eggs","NOUN"],["delivered","VERB"],["in","ADP"],["koramangala","NOUN"],[".","PUNCT"]];
+ function r(k){const A=k?L:O;$("#case-toks").innerHTML=A.map((t,i)=>"<span class='tok"+(O[i][1]!==t[1]?" hl":"")+"'>"+esc(t[0])+" · "+t[1]+"</span>").join("");
+  $("#case-note").textContent=k?"Lowercased: “freshcart” and “koramangala” are no longer recognized as proper nouns (highlighted). “priya” is still tagged PROPN here.":"Original: capitalized names are tagged PROPN.";}
+ tabs($("#case"),".tab",b=>r(+b.dataset.c));r(0);})();
+
+/* chunks */
+(function(){const words=["The rider","handed","Priya","a crushed box","of","tomatoes","after","the heavy rain","."];
+ const CH={0:["The rider","rider","nsubj","handed"],2:["Priya","Priya","dative","handed"],3:["a crushed box","box","dobj","handed"],5:["tomatoes","tomatoes","pobj","of"],7:["the heavy rain","rain","pobj","after"]};
+ const box=$("#chunk-sent");words.forEach((w,i)=>{if(CH[i]){const b=document.createElement("button");b.type="button";b.className="tok hl";b.style.cursor="pointer";b.textContent=w;b.onclick=()=>sel(i);box.appendChild(b);}else{const s=document.createElement("span");s.textContent=" "+w+" ";box.appendChild(s);}});
+ $("#chunk-tb").innerHTML=Object.keys(CH).map(k=>"<tr data-k='"+k+"'><td>"+CH[k][0]+"</td><td><code>"+CH[k][1]+"</code></td><td><code>"+CH[k][2]+"</code></td><td><code>"+CH[k][3]+"</code></td></tr>").join("");
+ function sel(i){$$("#chunk-tb tr").forEach(tr=>{tr.style.background=(+tr.dataset.k===i)?"var(--orange-wash)":"";});}
+ sel(3);})();
+
+/* dependency svg */
+const DEP=[["The","det",1,"DET"],["rider","nsubj",2,"NOUN"],["delivered","ROOT",2,"VERB"],["the","det",5,"DET"],["crushed","amod",5,"VERB"],["tomatoes","dobj",2,"NOUN"],["to","prep",5,"ADP"],["Priya","pobj",6,"PROPN"],["late","advmod",2,"ADV"],[".","punct",2,"PUNCT"]];
+(function(){const svg=$("#dep-svg"),W=72,x0=44,base=250,ns="http://www.w3.org/2000/svg";svg.setAttribute("viewBox","0 0 "+(x0*2+W*(DEP.length-1))+" 300");
+ const cx=i=>x0+i*W;let html="";
+ DEP.forEach((d,i)=>{if(d[1]==="ROOT")return;const a=cx(d[2]),b=cx(i),h=40+Math.abs(d[2]-i)*28,mid=(a+b)/2;
+  html+="<g class='arc' data-i='"+i+"'><path d='M"+a+","+(base-30)+" C"+a+","+(base-30-h)+" "+b+","+(base-30-h)+" "+b+","+(base-32)+"' fill='none' stroke='#9A7B4F' stroke-width='2'/><path d='M"+(b-5)+","+(base-42)+" L"+b+","+(base-30)+" L"+(b+5)+","+(base-42)+"' fill='none' stroke='#9A7B4F' stroke-width='2'/><rect x='"+(mid-26)+"' y='"+(base-30-h*0.75-11)+"' width='52' height='18' rx='9' fill='#FAF5EA' stroke='#D1C1A3'/><text x='"+mid+"' y='"+(base-30-h*0.75+2)+"' text-anchor='middle' font-size='12' font-weight='700' fill='#7A3210'>"+d[1]+"</text></g>";});
+ DEP.forEach((d,i)=>{html+="<g class='dtok' tabindex='0' role='button' aria-label='"+d[0]+", "+d[1]+"' data-i='"+i+"'><rect x='"+(cx(i)-36)+"' y='"+(base-24)+"' width='72' height='34' rx='8'/><text x='"+cx(i)+"' y='"+(base-2)+"' text-anchor='middle' font-size='15' font-weight='700' fill='#38251A'>"+esc(d[0])+"</text><text x='"+cx(i)+"' y='"+(base+30)+"' text-anchor='middle' font-size='11' fill='#6A5442'>"+d[3]+"</text></g>";});
+ svg.innerHTML=html;
+ function sel(i){$$(".dtok",svg).forEach(g=>{const k=+g.dataset.i;g.classList.toggle("sel",k===i);g.classList.toggle("rel",k!==i&&(DEP[k][2]===i||DEP[i][2]===k));});
+  $$(".arc",svg).forEach(g=>{const k=+g.dataset.i,on=(k===i||DEP[k][2]===i);g.style.opacity=on?1:.28;});
+  const d=DEP[i],kids=DEP.map((x,k)=>k!==i&&x[2]===i?x[0]:null).filter(Boolean);
+  $("#dep-out").innerHTML="<p style='margin:0'><strong>“"+esc(d[0])+"”</strong> — <code>dep_</code> = "+d[1]+"; <code>head</code> = <strong>"+esc(DEP[d[2]][0])+"</strong>"+(d[1]==="ROOT"?" (the root points to itself)":"")+"; <code>children</code> = ["+(kids.length?kids.map(esc).join(", "):"none")+"]</p>";}
+ $$(".dtok",svg).forEach(g=>{g.addEventListener("click",()=>sel(+g.dataset.i));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sel(+g.dataset.i);}});});
+ sel(5);})();
+
+/* uses */
+(function(){const U={
+ svo:"<p><strong>Subject, verb and object give a small fact.</strong> Loop over verbs and read their children with <code>nsubj</code> and <code>dobj</code>.</p><div class='mono'>The rider delivered the crushed tomatoes to Priya late.\n→ (<mark>rider</mark>, <mark>deliver</mark>, <mark>tomato</mark>)</div><p style='margin:0'>Subject = the <code>nsubj</code> child of the verb; object = its <code>dobj</code> child; all three reduced to lemmas.</p>",
+ desc:"<p><strong>What is described, and how?</strong> Adjective modifiers (<code>amod</code>) give “damaged eggs”; complements after verbs like “was” (<code>acomp</code>) give “the milk was warm”. Dependencies connect both forms to the thing being described.</p><div class='mono'>The rider delivered the <mark>crushed</mark> tomatoes…\n→ (tomato, crushed)   because crushed —amod→ tomatoes</div><p style='margin:0'>Pairs like (milk, warm) and (tomato, crushed) begin to answer which products have which problems — from grammar, not guessing.</p>",
+ neg:"<p><strong>Finding negation.</strong> Remember the Session 1 trap where “not fresh” became “fresh”. The <code>neg</code> label detects negation directly and tells us which word it applies to; the span around that head is reported.</p><div class='tw'><table><thead><tr><th>Sentence</th><th>Negated span(s) found</th></tr></thead><tbody><tr><td>The delivery was not on time and the eggs were not fresh.</td><td>The whole sentence, and “the eggs were not fresh.”</td></tr><tr><td>Priya did not receive her refund.</td><td>Priya did not receive her refund.</td></tr><tr><td>The riders weren't rude.</td><td>The riders weren't rude.</td></tr></tbody></table></div><p style='margin:0'>A model that sees only the word “fresh” would draw the wrong conclusion; the parse shows the sentence is negated. Notice the spans can be broad, since they cover everything under the negated head.</p>"};
+ function r(k){$("#uses-out").innerHTML=U[k];}tabs($("#uses"),".tab",b=>r(b.dataset.u));r("svo");})();
+
+/* NER */
+(function(){const DEF=[[["3 October","DATE"],["Rahul Menon","PERSON"],["Koramangala","GPE"],["250","CARDINAL"],["ten days","DATE"]],[["Ananya Rao","PERSON"],["Friday","DATE"],["499","CARDINAL"]],[["Whitefield","DATE"],["nearly 70 minutes","TIME"],["last week","DATE"]],[["Kapoor","PERSON"],["40 minutes","TIME"]],[["Sneha Iyer","PERSON"],["14 October","DATE"],["Koramangala","GPE"],["second","ORDINAL"]],[["Three","CARDINAL"],["Whitefield","DATE"],["Saturday","DATE"]],[["December","DATE"]],[],[["second","ORDINAL"],["Hosur Road","FAC"],["January","DATE"],["Layout","GPE"],["Koramangala","GPE"]],[["Imran Sheikh","PERSON"],["Whitefield","GPE"],["55 minutes","TIME"]],[["Whitefield","PERSON"]]];
+ const RUL=[[["3 October","DATE"],["Rahul Menon","PERSON"],["Koramangala","AREA"],["tomatoes","PRODUCT"],["250","CARDINAL"],["ten days","DATE"]],[["Ananya Rao","PERSON"],["milk","PRODUCT"],["Indiranagar","AREA"],["Friday","DATE"],["499","CARDINAL"]],[["Whitefield","AREA"],["nearly 70 minutes","TIME"],["eggs","PRODUCT"],["rice","PRODUCT"],["last week","DATE"]],[["Kapoor","PERSON"],["HSR Layout","AREA"],["40 minutes","TIME"]],[["Sneha Iyer","PERSON"],["FreshCart","ORG"],["14 October","DATE"],["eggs","PRODUCT"],["Koramangala","AREA"],["second","ORDINAL"]],[["Three","CARDINAL"],["Whitefield","AREA"],["milk","PRODUCT"],["Saturday","DATE"]],[["eggs","PRODUCT"],["milk","PRODUCT"],["December","DATE"]],[["Indiranagar","AREA"],["vegetables","PRODUCT"]],[["FreshCart","ORG"],["second","ORDINAL"],["Hosur Road","AREA"],["January","DATE"],["HSR Layout","AREA"],["Koramangala","AREA"]],[["Imran Sheikh","PERSON"],["Whitefield","AREA"],["bananas","PRODUCT"],["55 minutes","TIME"]],[["Whitefield","AREA"],["eggs","PRODUCT"]]];
+ const WRONG={"2:Whitefield":1,"5:Whitefield":1,"10:Whitefield":1,"8:Layout":1,"8:Hosur Road":1,"4:second":0};
+ const sel=$("#ner-sel");LOG.forEach((l,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(i+1)+". "+l.slice(0,60)+"…";sel.appendChild(o);});
+ let mode="def";
+ function r(){const i=+sel.value,ents=(mode==="def"?DEF:RUL)[i],t=LOG[i];let out="",pos=0;
+  ents.forEach(([tx,lb])=>{const k=t.indexOf(tx,pos);if(k<0)return;out+=esc(t.slice(pos,k));const wrong=mode==="def"&&WRONG[i+":"+tx]?" wrong":"";out+="<span class='ent "+lb+wrong+"'>"+esc(tx)+"<sup>"+lb+"</sup></span>";pos=k+tx.length;});
+  out+=esc(t.slice(pos));$("#ner-out").innerHTML=out;
+  $("#ner-note").innerHTML=mode==="def"?(ents.length?"Default model, "+ents.length+" entities. Wavy underline marks a questionable label (for example a neighbourhood filed as DATE, PERSON or part of a place).":"The default model finds no entities in this sentence."):"EntityRuler first: known names get our <code>AREA</code> and <code>PRODUCT</code> labels (dashed outline); the default model still handles dates, people and amounts.";}
+ sel.addEventListener("change",r);tabs($("#nerbox"),".tab",b=>{mode=b.dataset.m;r();});r();})();
+
+/* meera chart */
+(function(){const D={area:{labels:["Whitefield","Koramangala","HSR Layout","Indiranagar"],late:[3,0,1,0],dmg:[0,2,0,1]},prod:{labels:["milk","egg","tomato","rice","banana"],late:[2,1,0,1,1],dmg:[2,2,2,0,0]}};
+ function r(g){const d=D[g],svg=$("#mc-svg"),n=d.labels.length,W=760,H=300,L=40,B=50,gw=(W-L-10)/n,bw=Math.min(40,gw/3);svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","Grouped bars of late and damaged complaint sentences by "+(g==="area"?"area":"product")+": "+d.labels.map((l,i)=>l+" late "+d.late[i]+", damaged "+d.dmg[i]).join("; "));
+  let h="<defs><pattern id='hatch' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='6' height='6' fill='#7A3210'/><rect width='3' height='6' fill='#D9962F'/></pattern></defs>";
+  for(let v=0;v<=3;v++){const y=H-B-v*(H-B-30)/3;h+="<line x1='"+L+"' x2='"+(W-6)+"' y1='"+y+"' y2='"+y+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-8)+"' y='"+(y+4)+"' text-anchor='end' font-size='12' fill='#6A5442'>"+v+"</text>";}
+  d.labels.forEach((l,i)=>{const gx=L+i*gw+gw/2;[["late",d.late[i],"#B84A12",-bw-2],["damaged",d.dmg[i],"url(#hatch)",2]].forEach(([nm,v,f,off])=>{const bh=v*(H-B-30)/3,y=H-B-bh;h+="<rect x='"+(gx+off)+"' y='"+y+"' width='"+bw+"' height='"+bh+"' fill='"+f+"' rx='3'><title>"+l+" — "+nm+": "+v+"</title></rect><text x='"+(gx+off+bw/2)+"' y='"+(y-5)+"' text-anchor='middle' font-size='13' font-weight='700' fill='#38251A'>"+v+"</text>";});
+   h+="<text x='"+gx+"' y='"+(H-B+22)+"' text-anchor='middle' font-size='14' fill='#38251A'>"+l+"</text>";});
+  h+="<rect x='"+(W-230)+"' y='4' width='14' height='14' fill='#B84A12' rx='3'/><text x='"+(W-211)+"' y='16' font-size='13' fill='#38251A'>late</text><rect x='"+(W-160)+"' y='4' width='14' height='14' fill='url(#hatch)' rx='3'/><text x='"+(W-141)+"' y='16' font-size='13' fill='#38251A'>damaged</text>";
+  svg.innerHTML=h;}
+ tabs($("#mchart"),".tab",b=>r(b.dataset.g));r("area");})();
+
+/* TF-IDF engine */
+function tokz(s){return s.toLowerCase().split(/\s+/).filter(Boolean);}
+function fit(docs){const T=docs.map(tokz),vocab=[...new Set(T.flat())].sort(),n=docs.length;
+ const df=vocab.map(t=>T.filter(d=>d.includes(t)).length),idf=df.map(d=>Math.log((1+n)/(1+d))+1);
+ const counts=T.map(d=>vocab.map(t=>d.filter(x=>x===t).length));return{T,vocab,df,idf,counts,vec:q=>{const c=vocab.map(t=>q.filter(x=>x===t).length),w=c.map((v,i)=>v*idf[i]),nm=Math.sqrt(w.reduce((a,b)=>a+b*b,0))||1;return w.map(x=>x/nm);}};}
+const cos=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+
+(function(){const ta=$("#bow-in");
+ function r(){const docs=ta.value.split("\n").map(s=>s.trim()).filter(Boolean);if(!docs.length){return;}const f=fit(docs);
+  $("#bow-h").innerHTML="<tr><th></th>"+f.vocab.map(v=>"<th>"+esc(v)+"</th>").join("")+"</tr>";
+  $("#bow-b").innerHTML=f.counts.map((row,i)=>"<tr><th>doc "+(i+1)+"</th>"+row.map(c=>"<td class='"+(c?"nz":"z")+"'>"+c+"</td>").join("")+"</tr>").join("");
+  const cells=f.counts.length*f.vocab.length,nz=f.counts.flat().filter(Boolean).length;$("#bow-note").textContent=docs.length+" documents × "+f.vocab.length+" words; "+Math.round((1-nz/cells)*100)+"% of cells are zero.";}
+ ta.addEventListener("input",r);r();})();
+
+(function(){const D=["late delivery damaged eggs","late delivery refund","fresh eggs fast delivery"],f=fit(D);
+ const tt=$("#tf-tabs");D.forEach((d,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent="doc "+(i+1)+": “"+d+"”";b.setAttribute("aria-selected",i===0);tt.appendChild(b);b.onclick=()=>{$$(".tab",tt).forEach(x=>x.setAttribute("aria-selected",x===b));r(i);};});
+ function r(i){const vec=f.vec(f.T[i]);$("#tf-b").innerHTML=f.vocab.map((t,k)=>"<tr><td><code>"+t+"</code></td><td>"+f.df[k]+" of 3</td><td>"+f.idf[k].toFixed(4)+"</td><td>"+f.counts[i][k]+"</td><td>"+(vec[k]?"<span style='display:inline-block;height:12px;border-radius:3px;background:var(--orange-2);width:"+Math.round(vec[k]*120)+"px;vertical-align:middle;margin-right:8px'></span>"+vec[k].toFixed(3):"0")+"</td></tr>").join("");
+  $("#tf-note").textContent="IDF = ln((1+3)/(1+df)) + 1. Terms in fewer documents (refund, damaged, fast, fresh) get the highest IDF; “delivery” (in all 3) gets the lowest, 1.0000.";}
+ r(0);
+ const q=$("#sq");function s(){const qt=tokz(q.value),v=f.vec(qt),res=D.map((d,i)=>[d,cos(v,f.vec(f.T[i]))]).sort((a,b)=>b[1]-a[1]);
+  $("#sres").innerHTML=res.map(([d,sc])=>"<div class='bar' style='grid-template-columns:200px 1fr 46px'><span class='l' title='"+esc(d)+"'>"+esc(d)+"</span><i style='width:"+Math.max(sc*100,1)+"%'></i><span>"+sc.toFixed(2)+"</span></div>").join("");
+  const unk=qt.filter(t=>!f.vocab.includes(t));$("#snote").textContent=unk.length?"Not in the fitted vocabulary, so ignored: "+unk.join(", ")+".":"Scores are cosine similarity: 1 = same direction, 0 = no shared words.";}
+ q.addEventListener("input",s);s();})();
+
+(function(){function r(){const a=$("#s1").value,b=$("#s2").value,f=fit([a,b]),sim=cos(f.vec(f.T[0]),f.vec(f.T[1]));$("#syn-out").textContent=sim.toFixed(3);
+  $("#syn-note").textContent=sim===0?"The two sentences share no words, so the similarity is zero — even though they mean nearly the same thing.":"They share words, so the similarity is above zero. Try “fast delivery” vs “speedy shipping” to see the limit.";}
+ $("#s1").addEventListener("input",r);$("#s2").addEventListener("input",r);r();})();
+
+/* word cloud */
+(function(){const W=[["not",20],["fresh",20],["late",5],["refund",3]];
+ function r(m){if(m==="cloud"){$("#wc-out").innerHTML=W.map(([w,c],i)=>"<span class='"+(i%2?"a":"")+"' style='font-size:"+(14+c*3)+"px'>"+w+"</span>").join("");
+   $("#wc-note").textContent="“fresh” appears as large as any word, yet the cloud shows words, not the sense in which they were used.";}
+  else{$("#wc-out").innerHTML="<span style='font-size:26px'>“not fresh” × 20 · “late” × 5 · “refund” × 3</span>";$("#wc-note").textContent="Every mention of “fresh” was negated. A big “fresh” is a complaint, not praise.";}}
+ tabs($("#wc"),".tab",b=>r(b.dataset.w));r("cloud");})();
+})();
+</script></body></html>

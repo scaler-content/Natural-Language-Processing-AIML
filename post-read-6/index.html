@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NLP: Memory for Machines Post-Read</title><style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:flex;align-items:center;justify-content:center;font:700 12px var(--sans);color:#fff;min-width:0;overflow:hidden}
+.pnode{cursor:pointer}.pnode rect,.pnode ellipse{fill:var(--surface);stroke:var(--orange);stroke-width:2}
+.pnode.sel rect,.pnode.sel ellipse{fill:var(--orange)}.pnode.sel text{fill:#fff}
+code{overflow-wrap:anywhere}.big{font:700 28px var(--serif);color:var(--orange)}
+.cardrev{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.cardrev b{display:inline-block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+
+code{overflow-wrap:anywhere}
+.hm{border-collapse:collapse;width:100%}.hm td,.hm th{padding:6px 8px;text-align:center;font:13px var(--mono);border:1px solid var(--line)}.hm th{background:var(--orange-wash);font-weight:700}.hm th.rw{text-align:left;cursor:pointer}
+.hm th.rw[aria-pressed=true],.hm th.rw:hover{background:var(--orange);color:#fff}
+.rng{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rng input[type=range]{flex:1;min-width:160px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--orange-wash);border:1px solid var(--line);font:700 12px var(--sans);margin:2px}
+.hit{border-left:4px solid var(--orange);background:#fff;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+.hit small{display:block;color:var(--muted);font-family:var(--mono)}
+svg text{font-family:var(--sans)}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 6</div>
+ <h1>Memory for Machines: Recurrent Neural Networks for Text Classification</h1>
+ <p>Understand why text needs sequence models, see how an RNN reads one word at a time and carries a memory forward, and train one to classify news headlines.</p>
+ <div class="chips"><span>Word order</span><span>Hidden state</span><span>Shared weights</span><span>BPTT</span><span>Vanishing gradients</span><span>Bidirectional</span><span>Keras</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#story">Story</a></li><li><a href="#s1">1 · Business case</a></li><li><a href="#s2">2 · MLP limits</a></li><li><a href="#s3">3 · RNN idea</a></li><li><a href="#s4">4 · Architecture</a></li><li><a href="#s5">5 · Training</a></li><li><a href="#s6">6 · Other RNNs</a></li><li><a href="#s7">7 · Implementation</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+
+<section class="sec" id="story"><div class="story"><span class="num">The story · NewsNest</span>
+ <p>NewsNest is a news app that wants a “more like this” button. When a reader finishes a story, the app should suggest other stories from the same section. The editors do not tag every headline by hand, so the team needs a model that reads a headline and decides whether it belongs to <strong>business, entertainment, politics, sport or tech</strong>.</p>
+ <p style="margin:0">In Class 5 words became vectors. A headline, though, is not a bag of words: it is a <strong>sequence</strong>, and the order and the memory of what came before matter. Today's model reads a headline one word at a time, left to right, and keeps a running summary of what it has seen so far.</p></div>
+ <div class="callout tan"><strong class="k">About the numbers on this page</strong><p>Outputs come from re-running the class code (TensorFlow 2.21, same seeds and settings), including training. Deep-learning results shift a little between runs and library versions. In this run the most frequent confusions are tech → business and politics → tech (the script's prose names politics and sport), and the bidirectional model scores higher than the one-direction model (the script says the gain is often small). The page shows what the run produced.</p></div>
+ <h3>What we will cover</h3>
+ <ol><li>The business case and the dataset</li><li>Why a plain MLP falls short on text</li><li>Recurrent Neural Networks: idea, architecture and training (BPTT)</li><li>Other RNN designs: multi-output and bidirectional</li><li>Full implementation in Keras: cleaning, padding, training, evaluating, saving</li></ol></section>
+
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>Business case: BBC News headline classification</h2>
+ <p><strong>Goal.</strong> Predict the category of a news headline to power article recommendations. The BBC News dataset has one row per item with two attributes that matter:</p>
+ <div class="tw"><table><thead><tr><th>Attribute</th><th>Meaning</th></tr></thead><tbody><tr><td><code>Text</code></td><td>The headline (or article text)</td></tr><tr><td><code>Category</code></td><td>One of 5 classes: business, entertainment, politics, sport, tech</td></tr></tbody></table></div>
+ <p>This is <strong>multi-class classification</strong>: exactly one correct label per headline. A wrong prediction costs NewsNest a poor recommendation, and some mix-ups matter more than others.</p>
+ <p>The real BBC file must be downloaded, so the notebook generates <strong>2,210 BBC-style headlines</strong> with the same two columns, an uneven category split and the same kind of mess (capital letters, punctuation, stray numbers). Every headline mostly uses words from its own section (45% of words), plus a little noise from other sections (7%), verbs and glue words, so the task is learnable but not trivial. Real data can be loaded with <code>pd.read_csv</code> after renaming columns to <code>Text</code> and <code>Category</code>.</p>
+ <div class="card"><div class="ctitle">Headlines per category · hover for counts</div><div id="cats" class="bars"></div><p style="margin:8px 0 0">The classes are reasonably balanced (380 to 510 per class), so plain accuracy is a fair first metric. If one class held 90 percent of the rows, a model that always guessed that class would look accurate while being useless, and other metrics would be needed.</p></div>
+ <div class="card"><div class="ctitle">What messy headlines look like</div><div id="msy"></div></div>
+</section>
+
+<section class="sec" id="s2"><span class="num">Section 2</span><h2>Why traditional MLPs fall short</h2>
+ <p>Text, speech, stock prices and sensor readings are <strong>sequences</strong>: the order carries meaning and each element depends on what came before. “Dog bites man” and “man bites dog” use the same words and mean very different things. “Not good” is the opposite of “good”, but only the order tells you that “not” modifies “good”.</p>
+ <p>A Multi-Layer Perceptron takes a <strong>fixed-size vector</strong> and treats each position as an independent feature. To feed it text we usually build a bag-of-words vector: one count per vocabulary word. Two consequences:</p>
+ <ol><li><strong>Word order is lost.</strong> Any reordering of the same words gives the identical input.</li><li><strong>No memory and a fixed length.</strong> The network cannot read a word, remember it, and use it to interpret the next one, and it cannot naturally accept inputs of different lengths.</li></ol>
+ <div class="analogy"><span class="ic" aria-hidden="true">🎲</span><div><strong>Analogy.</strong> An MLP is someone handed a bag of Scrabble tiles who has to guess the sentence. An RNN is someone who is read the sentence aloud, one word at a time.</div></div>
+ <div class="card" id="bow"><div class="ctitle">Try it: bag-of-words ignores order</div>
+  <div class="grid g2"><div class="pane"><label for="bw-a">Sentence A</label><input id="bw-a" type="text" value="dog bites man" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div><div class="pane"><label for="bw-b">Sentence B</label><input id="bw-b" type="text" value="man bites dog" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit"></div></div>
+  <div class="tw"><table class="hm" id="bw-t"></table></div><div id="bw-out" class="callout tan" aria-live="polite" style="margin:0"></div></div>
+ <p>Two very different sentences give exactly the same bag-of-words vector (vocabulary: bites, dog, man → <code>[1 1 1]</code> for both). Any MLP fed these vectors must output the same prediction for both, so it is blind to word order by construction.</p>
+ <div class="quiz" data-q="Quiz 1. Why does an MLP fed with bag-of-words vectors give the same prediction for “dog bites man” and “man bites dog”?" data-a="2" data-opts='["The two headlines contain different words, so the counts end up differing","Bag-of-words vectors always have a different length for reordered text","Both headlines give the same word counts, so the input vectors are identical","MLPs delete the middle word of a headline before they read its counts"]' data-e="A bag-of-words vector only records how many times each word occurs, not where. Reordering the same words gives the same counts, so the MLP receives identical input and must return identical output."></div>
+</section>
+
+<section class="sec" id="s3"><span class="num">Section 3</span><h2>Introduction to RNNs</h2>
+ <p>A <strong>Recurrent Neural Network (RNN)</strong> reads a sequence one element at a time. At each step it combines the <strong>current word</strong> with a <strong>memory of everything before it</strong>, called the <strong>hidden state</strong>, and produces an updated hidden state. The same small network is reused at every step.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">📖</span><div><strong>Analogy.</strong> You read a sentence word by word and keep a running understanding in your head. When you reach the last word, your understanding summarises the whole sentence. The hidden state is that running understanding.</div></div>
+ <h3>Advantages for sequential data</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><strong>Variable length.</strong> Handles input of any length.</div><div class="card" style="margin:0"><strong>Memory.</strong> Remembers earlier context through the hidden state.</div><div class="card" style="margin:0;grid-column:1/-1"><strong>Shared weights.</strong> The number of parameters does not grow with sequence length, and a pattern learned at one position applies at any position.</div></div>
+ <h3>Unrolling over time</h3>
+ <p>An RNN drawn as one box with a loop is easier to understand once <strong>unrolled</strong>: the same box copied once per time step, with the hidden state passed along as an arrow. Toggle between the two views:</p>
+ <div class="card" id="unr"><div class="tabs" role="group" aria-label="View"><button class="tab" data-v="f" aria-selected="false">Folded (with a loop)</button><button class="tab" data-v="u" aria-selected="true">Unrolled over 4 words</button></div><svg id="unr-svg" viewBox="0 0 760 230" style="width:100%;height:auto" role="img"></svg><p id="unr-note" style="margin:6px 0 0"></p></div>
+ <h3>Types of RNNs by input and output</h3>
+ <div class="card" id="typ"><div class="tabs" role="group" aria-label="Type"></div><svg id="typ-svg" viewBox="0 0 520 210" style="width:100%;height:auto" role="img"></svg><div class="typo callout tan" aria-live="polite" style="margin:0"></div></div>
+</section>
+
+<section class="sec" id="s4"><span class="num">Section 4</span><h2>RNN architecture</h2>
+ <h3>Inputs and parameters</h3>
+ <p>At time step <code>t</code> the RNN receives <code>x_t</code> (the input vector for word t, size D, for example a word embedding) and <code>h_(t-1)</code> (the previous hidden state, size H; at the first step <code>h_0</code> is all zeros). It owns <strong>three weight matrices</strong> and two bias vectors, shared by all time steps:</p>
+ <div class="tw"><table><thead><tr><th>Parameter</th><th>Shape</th><th>Job</th></tr></thead><tbody><tr><td><code>W_xh</code></td><td>H × D</td><td>Maps the current input into the hidden space</td></tr><tr><td><code>W_hh</code></td><td>H × H</td><td>Maps the previous hidden state into the new one (the memory path)</td></tr><tr><td><code>W_hy</code></td><td>C × H</td><td>Maps the final hidden state to class scores (C classes)</td></tr><tr><td><code>b_h</code>, <code>b_y</code></td><td>H and C</td><td>Biases</td></tr></tbody></table></div>
+ <h3>Passing information to the next time step</h3>
+ <div class="mono" style="text-align:center;font-size:17px">h<sub>t</sub> = tanh( W<sub>xh</sub> x<sub>t</sub> + W<sub>hh</sub> h<sub>t−1</sub> + b<sub>h</sub> )</div>
+ <p>The new hidden state mixes the new word with the old memory; <code>tanh</code> squashes values into the range −1 to 1. For a <strong>many-to-one</strong> classifier only the last hidden state is used: <code>ŷ = softmax( W_hy h_T + b_y )</code>.</p>
+ <h3>Run it by hand</h3>
+ <p>A toy sequence of 4 “words”, each a 2-number vector, with hidden size 3 and 4 classes (real values from the notebook's NumPy run, true class index 2). Step through the recurrence:</p>
+ <div class="card" id="fw"><div class="rng"><label for="fw-s">Time step <strong id="fw-sv"></strong></label><input id="fw-s" type="range" min="0" max="4" value="0"></div><svg id="fw-svg" viewBox="0 0 760 250" style="width:100%;height:auto" role="img"></svg><div id="fw-out" class="callout tan" aria-live="polite" style="margin:8px 0 0"></div></div>
+ <p>The hidden state starts at zeros and changes at every step as each new word is mixed with the previous memory. Only the last state <code>h_4</code> produces class probabilities. With random weights the four probabilities are all near 0.25, so the loss is large (1.58); training will fix that.</p>
+ <div class="card" id="share"><div class="ctitle">Why sharing weights matters · parameter count vs sequence length</div><div class="rng"><label for="sh-t">Sequence length T = <strong id="sh-tv"></strong></label><input id="sh-t" type="range" min="1" max="100" value="10"></div><div id="sh-bars" class="bars" style="margin-top:8px"></div><p id="sh-note" style="margin:8px 0 0;font-size:15px"></p></div>
+ <div class="quiz" data-q="Quiz 2. Which statement about the weights of a simple RNN is correct?" data-a="0" data-opts='["The same weight matrices are reused at every step of the sequence","A fresh set of weight matrices is learned for each word position","The hidden-to-hidden matrix is only used at the very first time step","Only the output matrix is shared, and the input matrix changes per word"]' data-e="An unrolled RNN is the same cell copied at every step, so W_xh, W_hh and W_hy are literally the same matrices at every time step. This is why the parameter count does not grow with sequence length."></div>
+</section>
+
+<section class="sec" id="s5"><span class="num">Section 5</span><h2>Training an RNN</h2>
+ <p>Training has the same loop as any neural network: <strong>forward pass, loss, gradients, update</strong>. The forward pass computes <code>h_1 … h_T</code> and the prediction. The loss for multi-class classification is <strong>categorical cross-entropy</strong>: <code>loss = −log(probability of the true class)</code>, small when the model is confident and right, large when confident and wrong.</p>
+ <h3>Backpropagation Through Time (BPTT)</h3>
+ <p>Because the same matrices are used at every step, the gradient flows <strong>backwards through every time step</strong>, and the contributions from all steps are <strong>added together</strong> for each shared matrix. In a many-to-one RNN:</p>
+ <div class="card" id="bp"><div class="flow" role="group" aria-label="BPTT"></div><div class="bpo callout tan" aria-live="polite" style="margin-bottom:0"></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">🏃</span><div><strong>Analogy.</strong> A relay team loses a race. To work out who to blame, the coach starts at the finish line and walks backwards through each runner, asking how much each handover contributed to the loss.</div></div>
+ <h3>Checking a hand-written gradient</h3>
+ <p>BPTT was implemented in NumPy and checked against a <strong>numerical gradient</strong> (nudge the weight up and down and measure the change in loss), the standard proof that a gradient is correct:</p>
+ <div class="card"><div class="grid g2"><div class="callout" style="margin:0"><strong>BPTT gradient</strong><div class="big" id="gc1" style="font-size:22px"></div></div><div class="callout tan" style="margin:0"><strong>Numerical gradient</strong><div class="big" id="gc2" style="font-size:22px;color:var(--rust)"></div></div></div><p style="margin:8px 0 0">They agree to about nine decimal places for the <code>W_hh</code> entry tested, so the backward pass is correct. Notice the loop: the same <code>W_hh</code> is updated at every time step and gradients are accumulated with <code>+=</code>.</p></div>
+ <details class="code"><summary>Show the BPTT code</summary><pre><code>def bptt(xs, y, P):
+    hs, p = forward(xs, P)
+    loss = -np.log(p[y])
+    g = {k: np.zeros_like(v) for k, v in P.items()}
+    dlogits = p.copy(); dlogits[y] -= 1              # e = y_hat - y
+    g["Why"] += np.outer(dlogits, hs[-1]); g["by"] += dlogits
+    dh = P["Why"].T @ dlogits                        # error entering the last hidden state
+    for t in reversed(range(len(xs))):
+        dz = (1 - hs[t + 1] ** 2) * dh               # through tanh
+        g["Wxh"] += np.outer(dz, xs[t])
+        g["Whh"] += np.outer(dz, hs[t])
+        g["bh"]  += dz
+        dh = P["Whh"].T @ dz                         # pass the error to the previous step
+    return loss, g</code></pre></details>
+ <h3>The vanishing gradient problem</h3>
+ <p>On a longer sequence of 15 words, how much gradient reaches each time step? Hover or drag along the curve:</p>
+ <div class="card" id="vg"><div class="rng"><label for="vg-s">Word <strong id="vg-sv"></strong> of 15</label><input id="vg-s" type="range" min="1" max="15" value="1"></div><svg id="vg-svg" viewBox="0 0 700 260" style="width:100%;height:auto" role="img"></svg><p id="vg-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <p>The last word receives a gradient of about <strong>0.65</strong>, but by the time it travels back to the first word it has shrunk to about <strong>0.003</strong>, more than 200 times smaller. Each step back multiplies the gradient by the <code>tanh</code> slope and <code>W_hh</code>, and repeated multiplication by numbers below 1 shrinks it. This is the <strong>vanishing gradient problem</strong>: a simple RNN struggles to learn from words far in the past. For short headlines it is a small issue; it is the reason longer-memory designs exist. A plain RNN has a memory, but a short one.</p>
+ <div class="card" id="vp"><div class="ctitle">How bad does it get with length? (first-step ÷ last-step gradient, mean of 20 random sequences, same weights)</div><div id="vp-bars" class="bars"></div><p style="margin:8px 0 0;font-size:15px">Computed with the same <code>bptt</code> function (this is the experiment of AI Task 1). The ratio falls by orders of magnitude as sequences lengthen: at 80 words the first word's gradient is about 10<sup>−12</sup> of the last word's.</p></div>
+ <div class="quiz" data-q="Quiz 3. What does Backpropagation Through Time do when training an RNN?" data-a="3" data-opts='["Weights are updated only at the last time step and earlier words are ignored","The sequence is shuffled so every word is trained completely on its own","The loss is computed at every word and then thrown away before updating","Gradients travel back through all time steps and add up on shared weights"]' data-e="The loss depends on every time step through the hidden state, so the gradient is passed backwards step by step. Because the same matrices are used at every step, each step's contribution is summed into one gradient per shared weight matrix."></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 1: how fast do gradients vanish with sequence length?</h4><p>The gradient shrank across 15 steps. NewsNest wants to know how bad this gets for full articles of 100 or more words.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to write <code>vanishing_profile(lengths, trials=20)</code>: for each length, build random inputs, run <code>bptt</code>, and return the mean ratio <code>norms[0] / norms[-1]</code>; then plot ratio vs length on a log y-axis.</li><li><strong>Verify, do not trust:</strong> for length 15 the ratio should be of the same order as the one above (about 0.01 here); confirm random inputs vary per trial rather than one sequence being reused 20 times; check the plot gets lower with length.</li><li><strong>Integrate:</strong> run lengths 5, 10, 20, 40, 80 and write one sentence about roughly how long a sequence can be before the first word barely affects learning.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Headlines have at most 10 words. Why might a simple RNN still work well here, and what would break on full articles?</p></div>
+</section>
+
+<section class="sec" id="s6"><span class="num">Section 6</span><h2>Other RNN architectures</h2>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">Multi-output (many-to-many)</div><p style="margin:0">Instead of using only the last hidden state, produce an output at every time step: each <code>h_t</code> goes through its own <code>W_hy</code> to give <code>y_t</code>. Uses: tagging every word with a part of speech or entity label, predicting the next word. In Keras: <code>return_sequences=True</code>.</p></div>
+ <div class="card" style="margin:0"><div class="ctitle">Bidirectional</div><p style="margin:0">A normal RNN reads left to right, so at word t it knows only the past. A bidirectional RNN runs <strong>two RNNs</strong>, one in each direction, and concatenates the two hidden states at each position. Uses: tasks where the whole sentence is available, such as tagging, entity recognition and classification of complete texts. Not suitable where the future is unknown, such as live text generation. Cost: about twice the recurrent parameters and compute.</p></div></div>
+ <p style="margin-top:14px">The same dummy batch (2 sequences, 6 steps, 4 features per step) through three Keras layers shows the difference. Select a layer:</p>
+ <div class="card" id="shp"><div class="tabs" role="group" aria-label="Layer"><button class="tab" data-i="0" aria-selected="true">SimpleRNN(8)</button><button class="tab" data-i="1" aria-selected="false">SimpleRNN(8, return_sequences=True)</button><button class="tab" data-i="2" aria-selected="false">Bidirectional(SimpleRNN(8))</button></div><svg id="shp-svg" viewBox="0 0 640 220" style="width:100%;height:auto" role="img"></svg><div class="shpo callout tan" aria-live="polite" style="margin:0"></div></div>
+ <p>For headline classification we want one label per headline, so many-to-one is the right base design, and bidirectional is an optional upgrade.</p>
+ <div class="quiz" data-q="Quiz 4. Which RNN design fits classifying a whole headline into one of five categories?" data-a="1" data-opts='["One-to-many, because one headline produces a sequence of category labels","Many-to-one, because the whole headline is read and one label is output","Many-to-many, because every word must receive its own separate category","One-to-one, because each headline is treated as a single fixed vector"]' data-e="The input is a sequence of words and the output is a single label, which is the many-to-one pattern. The network reads every word, then the final hidden state, which summarises the headline, is passed to the output layer."></div>
+</section>
+
+<section class="sec" id="s7"><span class="num">Section 7</span><h2>Code implementation</h2>
+ <p>Most of the work is preparing the data; the model itself is a handful of lines. Click a stage:</p>
+ <div class="card" id="pl"><div class="flow" role="group" aria-label="Pipeline"></div><div class="plo callout tan" aria-live="polite" style="margin-bottom:0"></div></div>
+ <h3>1–2. Clean the text and choose a length</h3>
+ <p>Cleaning lowercases every headline and removes digits and punctuation, so “RECORD WINS!” and “record wins” become the same text.</p>
+ <div class="card" id="cln"><div class="tabs" role="group" aria-label="Row" id="cln-tabs"></div><div class="mono" id="cln-out" aria-live="polite" style="margin-top:10px"></div></div>
+ <p>Headline lengths run 5 to 10 words (mean 7.5). <code>MAX_LEN</code> is set to the <strong>95th percentile</strong> (10 here), so a few very long outliers cannot force every headline to be padded to a huge length.</p>
+ <div class="card"><div class="ctitle">Headline length distribution</div><svg id="lh" viewBox="0 0 600 220" style="width:100%;height:auto" role="img"></svg></div>
+ <h3>3–4. Split, then one-hot encode the labels</h3>
+ <p>An 80/20 split with <code>stratify</code> keeps category proportions the same in both sets: <strong>1,768 train</strong>, <strong>442 test</strong>. It is done <strong>before</strong> fitting any tokenizer so the test set stays truly unseen. Labels are then one-hot encoded: each category becomes a row of five numbers with a single 1, the format categorical cross-entropy expects.</p>
+ <div class="card" id="oh"><div class="ctitle">Classes (alphabetical) → one-hot rows</div><div id="oh-out"></div></div>
+ <h3>5. Tokenize and pad</h3>
+ <p>The tokenizer assigns each word an integer (frequent words get small numbers), reserves <strong>0 for padding</strong> and an <code>&lt;OOV&gt;</code> token (index 1) for unseen words. It is fitted on the <strong>training headlines only</strong>. The vocabulary size is <strong>84</strong> (83 words + 1 for padding). <code>pad_sequences</code> then forces every headline to exactly <code>MAX_LEN</code> integers: shorter ones are filled with zeros at the end, longer ones are cut.</p>
+ <div class="card" id="pad"><div class="ctitle">One training headline</div><div id="pad-out"></div><div class="rng" style="margin-top:12px"><label for="pad-m">MAX_LEN = <strong id="pad-mv"></strong></label><input id="pad-m" type="range" min="3" max="12" value="10"></div><p id="pad-note" style="margin:6px 0 0;font-size:15px"></p></div>
+ <p>The result is a rectangular array of shape <code>(1768, 10)</code>, which is what a neural network batch must be.</p>
+ <div class="quiz" data-q="Quiz 5. Why do we pad and truncate every headline to the same length before training the network?" data-a="2" data-opts='["Padding words add meaning that helps the network recognise the category","Keras cannot read text, so padding converts the letters into numbers","Each training batch is a rectangular array, so all rows need equal length","Padding removes the stop words that would otherwise confuse the network"]' data-e="A batch of examples is stored as one 2D array with one row per headline, which requires equal row lengths. Padding fills short rows with zeros and truncation cuts long ones. Turning words into numbers is the job of the tokenizer, not of padding."></div>
+ <h3>6. Define, compile and train</h3>
+ <details class="code" open><summary>The model</summary><pre><code>model = keras.Sequential([
+    layers.Input(shape=(MAX_LEN,)),
+    layers.Embedding(input_dim=VOCAB, output_dim=32),   # integer id -> 32-number vector (as in Class 5)
+    layers.SimpleRNN(64),                               # many-to-one: returns the last hidden state
+    layers.Dense(len(classes), activation="softmax"),   # one probability per category
+])
+model.compile(optimizer="adam", loss="categorical_crossentropy", metrics=["accuracy"])
+early_stop = EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True)
+history = model.fit(X_train, y_train, validation_split=0.15, epochs=30,
+                    batch_size=32, callbacks=[early_stop])</code></pre></details>
+ <p>Three layers: an <strong>Embedding</strong> turns each word id into a 32-number vector (the idea from Class 5, but learned inside this model), a <strong>SimpleRNN</strong> with a 64-number hidden state reads the 10 words, and a <strong>Dense softmax</strong> layer gives 5 probabilities. Click a layer to see its parameter count:</p>
+ <div class="card" id="mdl"><svg id="mdl-svg" viewBox="0 0 700 150" style="width:100%;height:auto" role="img"></svg><div class="mdlo callout tan" aria-live="polite" style="margin:0"></div></div>
+ <p>The total of <strong>9,221</strong> parameters is tiny, and none of it depends on how long the headline is.</p>
+ <p><strong>Adam</strong> adapts the step size for each weight; <strong>categorical cross-entropy</strong> is the loss from Section 5; <strong>early stopping</strong> watches the validation loss, halts once it has failed to improve for 3 epochs, and restores the best weights. Up to 30 epochs were allowed; training stopped after 10.</p>
+ <div class="card" id="crv"><div class="tabs" role="group" aria-label="Metric"><button class="tab" data-m="loss" aria-selected="true">Loss</button><button class="tab" data-m="accuracy" aria-selected="false">Accuracy</button></div><div class="rng" style="margin-top:10px"><label for="crv-e">Epoch <strong id="crv-ev"></strong></label><input id="crv-e" type="range" min="1" max="10" value="10"></div><svg id="crv-svg" viewBox="0 0 640 260" style="width:100%;height:auto" role="img"></svg><p id="crv-note" aria-live="polite" style="margin:6px 0 0"></p></div>
+ <h3>7. Evaluate</h3>
+ <p>On <strong>442 unseen test headlines</strong> the model scored <strong>92.3%</strong> accuracy (34 misclassified). In the confusion matrix, rows are the true class and columns the predicted class: the diagonal counts correct predictions, and off-diagonal cells show which categories get mixed up.</p>
+ <div class="card" id="cm"><div class="tabs" role="group" aria-label="Values"><button class="tab" data-v="n" aria-selected="true">Counts</button><button class="tab" data-v="r" aria-selected="false">Share of true class</button></div><div class="tw"><table class="hm" id="cm-t"></table></div><p id="cm-note" aria-live="polite" style="margin:8px 0 0"></p></div>
+ <div class="card"><div class="ctitle">Per-class precision, recall and F1</div><div class="tw" style="margin:0"><table><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Test headlines</th></tr></thead><tbody id="rep"></tbody></table></div></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 2: error analysis of the misclassified headlines</h4><p>92 percent accuracy means roughly 1 in 12 headlines goes to the wrong section. Editors want to understand the failures before trusting the model.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to build a DataFrame of the misclassified test headlines with true label, predicted label and the model's confidence (<code>probs.max(axis=1)</code>), then show the 3 most common (true, predicted) pairs and 5 example headlines for the top pair.</li><li><strong>Verify, do not trust:</strong> the number of misclassified rows must equal <code>len(true) - (true == pred).sum()</code> (34 here); each pair's count must match the off-diagonal cell of the confusion matrix; check row alignment (the index of <code>test_df</code> is not 0..n, so mixing <code>.iloc</code> and <code>.loc</code> is a common bug).</li><li><strong>Integrate:</strong> add it after the confusion matrix and note whether the wrong headlines contain words from more than one category, and what extra data or feature would fix them.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Is a wrong prediction made with 95 percent confidence more or less worrying than one made with 40 percent? Why?</p></div>
+ <div class="card" id="err"><div class="ctitle">What the model gets wrong in this run</div><div id="err-pairs" class="bars"></div><div id="err-ex" style="margin-top:12px"></div><p style="margin:8px 0 0;font-size:15px">The wrong headlines tend to carry words from more than one section (the 7% noise words) or mostly generic verbs and glue words, so the model has little to go on.</p></div>
+ <h3>8. Predict on new headlines, then save</h3>
+ <p>The whole pipeline (clean, tokenize, pad, predict) is wrapped in one function, the shape of function NewsNest's app would call:</p>
+ <div class="card" id="prd"><div id="prd-out"></div></div>
+ <p><code>model.save("headline_rnn.keras")</code> stores the architecture, learned weights and optimizer state in one file; reloading it gives identical predictions, so the app can use the model without retraining. One thing is missing: the <strong>tokenizer</strong>. The model only understands integers, so the app also needs the exact same word-to-integer mapping.</p>
+ <div class="card"><h4 style="margin-top:0">AI Task 3: make the model deployable</h4><p>A saved model alone is not enough to serve predictions: the cleaning function, the tokenizer and <code>MAX_LEN</code> must travel with it.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> to save the tokenizer (<code>tok.to_json()</code>), <code>MAX_LEN</code> and <code>classes</code> into one JSON file, and write <code>load_predictor(model_path, config_path)</code> returning a <code>predict(text)</code> function that cleans, tokenizes, pads and returns the top class with its probability.</li><li><strong>Verify, do not trust:</strong> restart the runtime and load only from saved files; the loaded predictor must match <code>predict_headline</code> on the four headlines above; test an empty string, a headline of entirely unseen words and a very long headline: none should crash.</li><li><strong>Integrate:</strong> add the saving code after the model is saved so every training run produces a complete, loadable package.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> What would silently go wrong if the app used a tokenizer fitted on different data than the one used for training?</p></div>
+ <h3>Your turn: a bidirectional RNN</h3>
+ <p>Build a classifier with the same Embedding and Dense layers but with <code>SimpleRNN(64)</code> wrapped in <code>Bidirectional</code>, train it with the same settings, and compare parameter count and test accuracy with the one-direction model.</p>
+ <details class="code"><summary>Show a solution and its output</summary><pre><code>bi_model = keras.Sequential([
+    layers.Input(shape=(MAX_LEN,)),
+    layers.Embedding(VOCAB, 32),
+    layers.Bidirectional(layers.SimpleRNN(64)),
+    layers.Dense(len(classes), activation="softmax"),
+])
+bi_model.compile(optimizer="adam", loss="categorical_crossentropy", metrics=["accuracy"])
+bi_model.fit(X_train, y_train, validation_split=0.15, epochs=30, batch_size=32,
+             callbacks=[EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True)])</code></pre></details>
+ <div class="card" id="bi"><div class="ctitle">One direction vs bidirectional (this run)</div><div class="grid g2"><div><div id="bi-p" class="bars"></div></div><div><div id="bi-a" class="bars"></div></div></div><p style="margin:8px 0 0">The bidirectional model has about 15,700 parameters against 9,200 because the recurrent part is doubled (two RNNs of 64 units, and a Dense layer that now receives 128 numbers). In this run it also scored higher (95.7% vs 92.3%). On short headlines whose category is carried by single words the extra direction often gives little or no gain, and a single run on one split cannot say which effect is real; more parameters do not guarantee a better model.</p></div>
+ <h3>Conclusion and further reading</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><strong>Elman (1990)</strong>, “Finding Structure in Time”: the simple recurrent network used in this class.</div><div class="card" style="margin:0"><strong>Pascanu, Mikolov and Bengio (2013)</strong>, “On the difficulty of training recurrent neural networks”: vanishing and exploding gradients.</div><div class="card" style="margin:0"><strong>Hochreiter and Schmidhuber (1997)</strong>, “Long Short-Term Memory”: the design built to fix the vanishing-gradient problem measured above.</div><div class="card" style="margin:0"><strong>Schuster and Paliwal (1997)</strong>, “Bidirectional recurrent neural networks”.</div></div>
+</section>
+
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li><strong>MLP limits:</strong> a fixed-size input and no memory mean word order is invisible.</li>
+   <li><strong>RNN idea:</strong> <code>h_t = tanh(W_xh x_t + W_hh h_(t-1) + b_h)</code>; the hidden state is the running memory.</li>
+   <li><strong>Shared weights:</strong> <code>W_xh</code>, <code>W_hh</code>, <code>W_hy</code> are reused at every step, so parameters do not grow with length.</li>
+   <li><strong>Training:</strong> forward pass, cross-entropy loss, <strong>BPTT</strong> (gradients flow back through all steps and are summed), Adam update. Repeated multiplication makes gradients <strong>vanish</strong> over long sequences.</li>
+   <li><strong>Many-to-one</strong> for classification; <strong>many-to-many</strong> (<code>return_sequences=True</code>) for per-word outputs; <strong>bidirectional</strong> adds right-to-left context at about twice the recurrent cost.</li>
+   <li><strong>Pipeline:</strong> clean, choose a length, split, one-hot labels, tokenize and pad, train with early stopping, evaluate with accuracy and a confusion matrix, save.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Fitting the tokenizer on the full dataset instead of the training set only, leaking test vocabulary.</li><li>Forgetting index 0 is reserved for padding: the Embedding size must be <code>len(word_index) + 1</code>.</li><li>Cleaning training text but not the text passed at prediction time.</li><li>Choosing <code>MAX_LEN</code> from the longest outlier instead of a percentile.</li><li>Saving the model but not the tokenizer and cleaning rules.</li><li>Reading accuracy alone on imbalanced classes instead of checking the confusion matrix.</li><li>Expecting a plain RNN to remember words from far back in a long text.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · NewsNest</span>
+  <p>NewsNest's editors no longer tag headlines by hand. A new headline goes through one function: clean it, turn the words into integers, pad to ten steps, and let the RNN read it word by word. The predicted section drives the “More like this” button, and the confusion matrix tells the team exactly which sections still get mixed up.</p>
+  <p style="margin:0">The model does what was asked: it reads in order and it remembers. Its memory is short, though, as the gradient plot showed, and that is the limit the team will keep in mind as headlines turn into full articles. You started with a model that could not tell “dog bites man” from “man bites dog”; you finish with one that reads, remembers and classifies.</p></div>
+</section>
+</div></main>
+<footer>NLP: Class 6 (Post-Read)</footer>
+<script>const D={"tf": "2.21.0", "demo": ["Transfer coach match backs league match injury backs title warns!", "SOFTWARE OVER SIGNS INTERNET AMID USERS ROBOT RISES BACKS"], "shape": [2210, 2], "head": [["mp says cuts mp mp", "politics"], ["in mp senate minister government director signs amid signs over", "politics"], ["signs match coach striker league for champions major plans", "sport"], ["in senate league singer rises olympic reveals hits", "sport"], ["Tournament warns league injury injury!", "sport"]], "counts": {"business": 500, "entertainment": 380, "politics": 420, "sport": 510, "tech": 400}, "bow": {"vocab": ["bites", "dog", "man"], "a": [1, 1, 1], "b": [1, 1, 1]}, "toy": {"P": {"Wxh": [[0.0629, -0.0661], [0.3202, 0.0525], [-0.2678, 0.1808]], "Whh": [[0.652, 0.4735, -0.3519], [-0.6327, -0.3116, 0.0207], [-1.1625, -0.1094, -0.623]], "Why": [[-0.3661, -0.2721, -0.1582], [0.2058, 0.5213, -0.0643], [0.6832, -0.3326, 0.1758], [0.4517, 0.047, -0.3717]], "bh": [0.0, 0.0, 0.0], "by": [0.0, 0.0, 0.0, 0.0]}, "xs": [[-0.9217, -0.4577], [0.2202, -1.0096], [-0.2092, -0.1592], [0.5408, 0.2147]], "hs": [[0.0, 0.0, 0.0], [-0.0277, -0.3087, 0.1627], [-0.14, 0.1339, -0.27], [0.0644, -0.034, 0.3307], [-0.0706, 0.1598, -0.3654]], "p": [0.2537, 0.2673, 0.2065, 0.2725], "loss": 1.5773, "y": 2}, "gradcheck": [0.18427957295118766, 0.184279572956747], "norms": [0.0025570669352244792, 0.003322924694981202, 0.005440836505636767, 0.006151637249104941, 0.011758114661671424, 0.014362157989238749, 0.02474228676709425, 0.030869957933242303, 0.037350516096752766, 0.05808188658694339, 0.07509578179610854, 0.20213180390889948, 0.3509932281472487, 0.45409353938598107, 0.6504178291774682], "prof": {"5": 0.23866176718972407, "10": 0.03501456080072028, "15": 0.009923127746654839, "20": 0.0021447455864299415, "40": 2.3778506690260626e-06, "80": 4.1000089004085596e-12}, "shapes": [[2, 8], [2, 6, 8], [2, 16]], "clean": [["mp says cuts mp mp", "mp says cuts mp mp"], ["in mp senate minister government director signs amid signs over", "in mp senate minister government director signs amid signs over"], ["signs match coach striker league for champions major plans", "signs match coach striker league for champions major plans"], ["in senate league singer rises olympic reveals hits", "in senate league singer rises olympic reveals hits"], ["Tournament warns league injury injury!", "tournament warns league injury injury"]], "len": {"count": 2210.0, "mean": 7.5, "std": 1.7, "min": 5.0, "25%": 6.0, "50%": 8.0, "75%": 9.0, "max": 10.0}, "MAX_LEN": 10, "lenhist": {"5": 361, "6": 358, "7": 350, "8": 379, "9": 397, "10": 365}, "split": [1768, 442], "testshare": {"sport": 0.231, "business": 0.226, "politics": 0.19, "tech": 0.181, "entertainment": 0.172}, "y2": [[0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 0.0]], "VOCAB": 84, "first8": [["<OOV>", 1], ["for", 2], ["after", 3], ["record", 4], ["major", 5], ["says", 6], ["in", 7], ["amid", 8]], "ex": ["plans campaign new for new", [17, 65, 10, 2, 10]], "xtr": [1768, 10], "padded": [17, 65, 10, 2, 10, 0, 0, 0, 0, 0], "params": [["embedding", 2688], ["simple_rnn_3", 6208], ["dense", 325]], "total": 9221, "hist": {"accuracy": [0.488, 0.8961, 0.9454, 0.9554, 0.9634, 0.9687, 0.9694, 0.974, 0.9767, 0.98], "loss": [1.1787, 0.4107, 0.2176, 0.1599, 0.1351, 0.1181, 0.1106, 0.0944, 0.0852, 0.0762], "val_accuracy": [0.7895, 0.906, 0.9248, 0.9135, 0.9211, 0.9248, 0.9398, 0.9361, 0.9286, 0.9323], "val_loss": [0.6134, 0.3489, 0.2652, 0.2629, 0.2784, 0.25, 0.2197, 0.2331, 0.2546, 0.2543]}, "epochs": 10, "acc": 0.9231, "report": {"business": {"precision": 0.8623853211009175, "recall": 0.94, "f1-score": 0.8995215311004785, "support": 100.0}, "entertainment": {"precision": 0.9605263157894737, "recall": 0.9605263157894737, "f1-score": 0.9605263157894737, "support": 76.0}, "politics": {"precision": 0.9506172839506173, "recall": 0.9166666666666666, "f1-score": 0.9333333333333333, "support": 84.0}, "sport": {"precision": 0.989247311827957, "recall": 0.9019607843137255, "f1-score": 0.9435897435897436, "support": 102.0}, "tech": {"precision": 0.8674698795180723, "recall": 0.9, "f1-score": 0.8834355828220859, "support": 80.0}, "accuracy": 0.9230769230769231, "macro avg": {"precision": 0.9260492224374076, "recall": 0.9238307533539732, "f1-score": 0.924081301327023, "support": 442.0}, "weighted avg": {"precision": 0.9262244346828983, "recall": 0.9230769230769231, "f1-score": 0.9236949176062637, "support": 442.0}}, "cm": [[94, 1, 3, 0, 2], [2, 73, 0, 1, 0], [2, 0, 77, 0, 5], [4, 2, 0, 92, 4], [7, 0, 1, 0, 72]], "classes": ["business", "entertainment", "politics", "sport", "tech"], "nmis": 34, "pairs": [["tech", "business", 7], ["politics", "tech", 5], ["sport", "business", 4], ["sport", "tech", 4], ["business", "politics", 3], ["politics", "business", 2]], "mis_ex": [["Record says launches cuts bank rises policy over!", "politics", "business", 0.48], ["Record shares warns signs tournament tournament olympic amid!", "sport", "business", 0.765], ["OVER CUTS CUTS FACES BACKS BAND", "sport", "entertainment", 0.509], ["plans faces over record warns reveals launches", "sport", "business", 0.636], ["after after cuts oscar backs coach title 40 ,  .", "sport", "entertainment", 0.77], ["gadget warns faces plans bank inflation warns wins merger", "business", "tech", 0.563]], "tests": [["Striker signs record transfer for league champions", "sport", 0.994], ["Minister warns parliament over new tax reform", "politics", 0.992], ["Startup launches cloud chip for smartphone users", "tech", 0.987], ["Director reveals film star at festival premiere", "entertainment", 0.996]], "bi": {"params": 15749, "acc": 0.957}};
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+function flow(root,S,render){const fl=$(".flow",root);S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+(s[1]?"<small>"+s[1]+"</small>":"");b.onclick=()=>go(i);fl.appendChild(b);});function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));render(i);}go(0);}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+const TC=["#B84A12","#7A3210","#D9962F","#9A7B4F","#4E5B3A"];
+function hbars(el,rows,hl,fmt,w){const mx=Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>"<div class='bar' style='grid-template-columns:"+(w||130)+"px 1fr 70px'><span class='l'>"+esc(r[0])+"</span><i style='width:"+Math.max(1,r[1]/mx*100)+"%;background:"+(hl&&hl(r)?"var(--rust)":"var(--orange-2)")+"'></i><span>"+(fmt?fmt(r[1]):r[1])+"</span></div>").join("");}
+const heat=v=>"rgba(224,123,57,"+Math.max(0,Math.min(.92,v)).toFixed(2)+")";
+const CL=D.classes;
+const arrow="<defs><marker id='ah' markerWidth='8' markerHeight='8' refX='6' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#7A3210'/></marker></defs>";
+const rect=(x,y,w,h,t,on,fs)=>"<rect x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='8' fill='"+(on?"#E07B39":"#FBF6EA")+"' stroke='#B84A12' stroke-width='2'/><text x='"+(x+w/2)+"' y='"+(y+h/2+5)+"' text-anchor='middle' font-size='"+(fs||13)+"' fill='"+(on?"#fff":"#38251A")+"'>"+t+"</text>";
+const line=(x1,y1,x2,y2,c)=>"<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(c||"#7A3210")+"' stroke-width='2' marker-end='url(#ah)'/>";
+
+/* categories + messy */
+(function(){hbars("#cats",Object.entries(D.counts),null,v=>v,130);
+ $("#msy").innerHTML=D.head.map(r=>"<div class='cardrev' style='margin-bottom:6px'><b>"+r[1]+"</b><br><span class='mono' style='border:0;padding:0;background:none'>"+esc(r[0])+"</span></div>").join("");})();
+
+/* bag of words */
+(function(){const a=$("#bw-a"),b=$("#bw-b");function r(){const A=a.value.toLowerCase().split(/\s+/).filter(Boolean),B=b.value.toLowerCase().split(/\s+/).filter(Boolean);const V=[...new Set(A.concat(B))].sort();const ca=V.map(w=>A.filter(x=>x===w).length),cb=V.map(w=>B.filter(x=>x===w).length);
+  $("#bw-t").innerHTML="<tr><th></th>"+V.map(w=>"<th>"+esc(w)+"</th>").join("")+"</tr><tr><th class='rw' style='cursor:default'>A</th>"+ca.map(x=>"<td style='background:"+heat(x/2)+"'>"+x+"</td>").join("")+"</tr><tr><th class='rw' style='cursor:default'>B</th>"+cb.map(x=>"<td style='background:"+heat(x/2)+"'>"+x+"</td>").join("")+"</tr>";
+  const same=ca.every((x,i)=>x===cb[i]),ordd=A.join(" ")!==B.join(" ");
+  $("#bw-out").innerHTML="<p style='margin:0'><strong>Identical input vectors? "+(same?"Yes":"No")+".</strong> "+(same&&ordd?"The sentences differ in order only, so an MLP on these vectors cannot tell them apart.":same?"Same sentence.":"The words differ, so the counts differ.")+"</p>";}
+ a.addEventListener("input",r);b.addEventListener("input",r);r();})();
+
+/* unroll */
+(function(){const svg=$("#unr-svg");function r(v){let h=arrow;
+  if(v==="f"){h+=rect(300,80,160,70,"RNN cell",true,16)+"<path d='M460,100 C520,100 520,50 380,50 C240,50 240,100 300,100' fill='none' stroke='#7A3210' stroke-width='2' marker-end='url(#ah)'/><text x='380' y='40' text-anchor='middle' font-size='13' fill='#38251A'>hidden state h fed back</text>"+line(380,200,380,152)+"<text x='380' y='222' text-anchor='middle' font-size='13' fill='#38251A'>input word x</text>";$("#unr-note").textContent="One box with a loop: at each step the new hidden state is fed back in.";}
+  else{for(let i=0;i<4;i++){const x=70+i*170;h+=rect(x,70,120,60,"RNN cell",true)+line(x+60,190,x+60,132)+"<text x='"+(x+60)+"' y='212' text-anchor='middle' font-size='13' fill='#38251A'>x"+(i+1)+"</text>";if(i<3)h+=line(x+120,100,x+170,100)+"<text x='"+(x+145)+"' y='90' text-anchor='middle' font-size='12' fill='#7A3210'>h"+(i+1)+"</text>";}
+   h+="<text x='40' y='104' font-size='12' fill='#7A3210'>h0</text>"+line(52,100,70,100)+line(620+0,70,620,34)+"<text x='620' y='26' text-anchor='middle' font-size='13' fill='#38251A'>ŷ (from h4)</text>";$("#unr-note").textContent="The same box copied once per time step, with the hidden state passed along as an arrow. All copies share the same weights.";}
+  svg.innerHTML=h;}
+ tabs($("#unr"),".tab",b=>r(b.dataset.v));r("u");})();
+
+/* types */
+(function(){const T=[["One-to-one","One input, one output","Plain image classifier (no sequence)",1,1],["One-to-many","One input, a sequence out","Generate a caption from an image",1,4],["Many-to-one","Sequence in, one output","Headline classification (today), sentiment",4,1],["Many-to-many","Sequence in, sequence out","Tagging every word; translation",4,4]];
+ const tl=$("#typ .tabs");T.forEach((t,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=t[0];b.setAttribute("aria-selected",i===2);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));r(i);};});
+ function r(i){const t=T[i],n=Math.max(t[3],t[4]);let h=arrow;const xs=k=>60+k*(400/Math.max(n-1,1));const cx=n===1?260:null;
+  for(let k=0;k<n;k++){const x=n===1?260:xs(k);h+="<circle cx='"+x+"' cy='105' r='22' fill='#E07B39' stroke='#B84A12' stroke-width='2'/><text x='"+x+"' y='110' text-anchor='middle' font-size='12' fill='#fff'>h"+(k+1)+"</text>";if(k<n-1)h+=line(x+22,105,xs(k+1)-24,105);
+   const hasIn=t[3]===4?true:k===0,hasOut=t[4]===4?true:(t[4]===1&&t[3]===4?k===n-1:k===0);
+   if(hasIn)h+=line(x,185,x,129)+"<rect x='"+(x-16)+"' y='185' width='32' height='22' rx='4' fill='#FBF6EA' stroke='#9A7B4F'/><text x='"+x+"' y='200' text-anchor='middle' font-size='12'>x"+(k+1)+"</text>";
+   if(hasOut)h+=line(x,81,x,40)+"<rect x='"+(x-16)+"' y='16' width='32' height='22' rx='4' fill='#7A3210'/><text x='"+x+"' y='31' text-anchor='middle' font-size='12' fill='#fff'>y"+(t[4]===1?"":k+1)+"</text>";}
+  $("#typ-svg").innerHTML=h;$("#typ-svg").setAttribute("aria-label",t[0]+" RNN diagram");$("#typ .typo").innerHTML="<p style='margin:0'><strong>"+t[0]+":</strong> "+t[1]+". Example: "+t[2]+".</p>";}r(2);})();
+
+/* forward */
+(function(){const T=D.toy,sl=$("#fw-s"),svg=$("#fw-svg");const f=a=>"["+a.map(v=>v.toFixed(2)).join(", ")+"]";
+ function r(){const s=+sl.value;$("#fw-sv").textContent=s;let h=arrow;
+  for(let t=0;t<=4;t++){const x=20+t*148,on=t<=s;h+="<rect x='"+x+"' y='70' width='125' height='56' rx='8' fill='"+(on?"#E07B39":"#FBF6EA")+"' stroke='#B84A12' stroke-width='2'/><text x='"+(x+62)+"' y='92' text-anchor='middle' font-size='13' font-weight='700' fill='"+(on?"#fff":"#38251A")+"'>h"+t+"</text><text x='"+(x+62)+"' y='112' text-anchor='middle' font-size='11' fill='"+(on?"#fff":"#38251A")+"'>"+(on?f(T.hs[t]):"?")+"</text>";if(t>0){h+=line(x-23,98,x,98)+line(x+62,205,x+62,128)+"<text x='"+(x+62)+"' y='222' text-anchor='middle' font-size='12' fill='#38251A'>x"+t+" = "+f(T.xs[t-1])+"</text>";}}
+  h+="<text x='82' y='60' text-anchor='middle' font-size='12' fill='#6A5442'>h0 = zeros</text>";
+  if(s===4)h+=line(650,70,650,30)+"<text x='640' y='20' text-anchor='middle' font-size='13' font-weight='700' fill='#7A3210'>softmax(W_hy h4)</text>";
+  svg.innerHTML=h;
+  $("#fw-out").innerHTML=s===0?"<p style='margin:0'>Start: <code>h_0</code> is all zeros.</p>":"<p style='margin:0'><code>h_"+s+" = tanh(W_xh x_"+s+" + W_hh h_"+(s-1)+" + b_h)</code> = "+f(T.hs[s])+".</p>"+(s===4?"<p style='margin:6px 0 0'>Class probabilities from <code>h_4</code>: <strong>"+T.p.map(v=>v.toFixed(3)).join(", ")+"</strong>, all near 0.25. Loss (−log p[true class "+T.y+"]) = <strong>"+T.loss+"</strong>.</p>":"");}
+ sl.addEventListener("input",r);r();})();
+
+/* sharing */
+(function(){const sl=$("#sh-t"),Dm=32,H=64,per=H*(Dm+H+1);function r(){const T=+sl.value;$("#sh-tv").textContent=T;
+  hbars("#sh-bars",[["RNN (shared)",per],["Separate weights per position",per*T]],x=>x[0].startsWith("Separate"),v=>v.toLocaleString(),200);
+  $("#sh-note").textContent="With embedding size 32 and hidden size 64, the recurrent layer has 64 × (32 + 64 + 1) = 6,208 parameters regardless of T. The second bar is a hypothetical design with a fresh copy of those weights for every position, shown only for contrast.";}
+ sl.addEventListener("input",r);r();})();
+
+/* bptt steps */
+(function(){const S=[["Start at output","e = ŷ − y"],["W_hy gradient","from e and h_T"],["Walk back","tanh, add, pass on"],["Update","summed gradient"]];
+ const O=["<strong>Start at the output.</strong> The error is <code>e = ŷ − y</code>: the prediction minus the one-hot true label.","<strong>W_hy.</strong> Its gradient comes straight from <code>e</code> and the last hidden state.","<strong>Walk back through time.</strong> Push the error into <code>h_T</code>, then repeatedly step back: through the <code>tanh</code> (multiply by <code>1 − h_t²</code>), <strong>add</strong> that step's contribution to <code>W_xh</code>, <code>W_hh</code> and <code>b_h</code>, then pass the error on to <code>h_(t−1)</code> via <code>W_hh</code>.","<strong>Update</strong> every weight using the summed gradient."];
+ flow($("#bp"),S,i=>{$("#bp .bpo").innerHTML="<p style='margin:0'>"+O[i]+"</p>";});
+ $("#gc1").textContent=D.gradcheck[0].toFixed(9);$("#gc2").textContent=D.gradcheck[1].toFixed(9);})();
+
+/* vanishing */
+(function(){const N=D.norms,sl=$("#vg-s"),svg=$("#vg-svg"),W=700,H=260,L=60,B=36;const lo=Math.log10(0.002),hi=Math.log10(1);
+ const x=i=>L+i/14*(W-L-20),y=v=>H-B-(Math.log10(v)-lo)/(hi-lo)*(H-B-16);
+ function r(){const k=+sl.value-1;$("#vg-sv").textContent=k+1;svg.setAttribute("aria-label","Gradient norm per time step on a log scale, from "+N[0].toFixed(4)+" at word 1 to "+N[14].toFixed(3)+" at word 15");let h="";
+  [0.003,0.01,0.03,0.1,0.3,1].forEach(v=>h+="<line x1='"+L+"' x2='"+(W-10)+"' y1='"+y(v)+"' y2='"+y(v)+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-6)+"' y='"+(y(v)+4)+"' font-size='11' text-anchor='end' fill='#6A5442'>"+v+"</text>");
+  h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+N.map((v,i)=>x(i)+","+y(v)).join(" ")+"'/>";
+  N.forEach((v,i)=>{h+="<circle cx='"+x(i)+"' cy='"+y(v)+"' r='"+(i===k?9:5)+"' fill='"+(i===k?"#7A3210":"#E07B39")+"' stroke='#fff' stroke-width='2'/><text x='"+x(i)+"' y='"+(H-16)+"' font-size='11' text-anchor='middle' fill='#38251A'>"+(i+1)+"</text>";});
+  h+="<text x='"+(W/2)+"' y='"+(H-2)+"' font-size='12' text-anchor='middle' fill='#38251A'>time step (1 = first word, 15 = last word)</text><text x='4' y='12' font-size='12' fill='#38251A'>gradient norm (log scale)</text>";svg.innerHTML=h;
+  $("#vg-note").innerHTML="Word <strong>"+(k+1)+"</strong>: gradient norm <strong>"+N[k].toFixed(4)+"</strong> ("+(N[14]/N[k]).toFixed(0)+"× smaller than at the last word).";}
+ sl.addEventListener("input",r);r();
+ hbars("#vp-bars",Object.entries(D.prof).map(([k,v])=>[k+" words",v]),null,v=>v.toExponential(1),110);
+ const mx=Math.max(...Object.values(D.prof));$$("#vp-bars .bar").forEach((b,i)=>{const v=Object.values(D.prof)[i];b.querySelector("i").style.width=Math.max(1,(Math.log10(v)+13)/(Math.log10(mx)+13)*100)+"%";});})();
+
+/* shapes */
+(function(){const svg=$("#shp-svg");const N=["Many-to-one: only the last hidden state is returned, one vector of 8 per sequence.","Many-to-many: with return_sequences=True every time step's state is returned: 6 states of 8 numbers each per sequence.","Bidirectional: a forward and a backward RNN each return 8 numbers; they are concatenated (8 + 8 = 16) per sequence."];
+ function r(i){let h=arrow;const bi=i===2,seq=i===1;const xs=k=>50+k*95;
+  for(let k=0;k<6;k++){h+="<rect x='"+(xs(k)-18)+"' y='170' width='36' height='24' rx='4' fill='#FBF6EA' stroke='#9A7B4F'/><text x='"+xs(k)+"' y='187' text-anchor='middle' font-size='12'>x"+(k+1)+"</text>";
+   h+=line(xs(k),168,xs(k),bi?128:110)+"<circle cx='"+xs(k)+"' cy='"+(bi?105:90)+"' r='18' fill='#E07B39' stroke='#B84A12' stroke-width='2'/>";
+   if(k<5)h+=line(xs(k)+18,bi?105:90,xs(k+1)-20,bi?105:90);
+   if(bi){h+="<circle cx='"+xs(k)+"' cy='60' r='18' fill='#9A7B4F' stroke='#7A3210' stroke-width='2'/>";if(k<5)h+="<line x1='"+(xs(k+1)-20)+"' y1='60' x2='"+(xs(k)+18)+"' y2='60' stroke='#7A3210' stroke-width='2' marker-end='url(#ah)'/>";}
+   if(seq)h+=line(xs(k),70,xs(k),38)+"<rect x='"+(xs(k)-14)+"' y='14' width='28' height='22' rx='4' fill='#7A3210'/>";}
+  if(!seq&&!bi)h+=line(xs(5),70,xs(5),38)+"<rect x='"+(xs(5)-14)+"' y='14' width='28' height='22' rx='4' fill='#7A3210'/>";
+  if(bi)h+="<rect x='"+(xs(5)-40)+"' y='6' width='80' height='22' rx='4' fill='#7A3210'/><text x='"+xs(5)+"' y='22' text-anchor='middle' font-size='12' fill='#fff'>concat</text>"+"<line x1='"+xs(5)+"' y1='42' x2='"+xs(5)+"' y2='30' stroke='#7A3210' stroke-width='2'/>";
+  h+="<text x='620' y='214' text-anchor='end' font-size='14' font-weight='700' fill='#7A3210'>output shape "+"("+D.shapes[i].join(", ")+")</text>";svg.innerHTML=h;svg.setAttribute("aria-label",N[i]);$("#shp .shpo").innerHTML="<p style='margin:0'>"+N[i]+" Output shape: <code>("+D.shapes[i].join(", ")+")</code>.</p>";}
+ tabs($("#shp"),".tab",b=>r(+b.dataset.i));r(0);})();
+
+/* pipeline */
+(function(){const S=[["Clean","lowercase, letters"],["Length","MAX_LEN"],["Split","80 / 20"],["One-hot","labels"],["Tokenize & pad","integers"],["Train","Adam, early stop"],["Evaluate","accuracy, matrix"],["Save","model + tokenizer"]];
+ const O=["Clean the text.","Decide a standard sequence length.","Split into train and test sets (stratified, before fitting any tokenizer).","One-hot encode the labels.","Tokenize and pad the headlines.","Define, compile and train the RNN (Adam, categorical cross-entropy, early stopping).","Predict, measure accuracy, draw a confusion matrix.","Save and reload the model (and keep the tokenizer, cleaning rules and MAX_LEN with it)."];
+ flow($("#pl"),S,i=>{$("#pl .plo").innerHTML="<p style='margin:0'><strong>Step "+(i+1)+".</strong> "+O[i]+"</p>";});})();
+
+/* cleaning rows */
+(function(){const tl=$("#cln-tabs");D.clean.forEach((r,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent="Row "+(i+1);b.setAttribute("aria-selected",i===0);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));s(i);};});
+ function s(i){$("#cln-out").textContent="Before: "+D.clean[i][0]+"\nAfter : "+D.clean[i][1];$("#cln-out").style.whiteSpace="pre-wrap";}s(0);
+ const svg=$("#lh"),L=D.lenhist,ks=Object.keys(L).map(Number),mx=Math.max(...Object.values(L));let h="";
+ ks.forEach((k,i)=>{const bh=L[k]/mx*150,x=50+i*85;h+="<rect x='"+x+"' y='"+(180-bh)+"' width='60' height='"+bh+"' rx='4' fill='"+(k===D.MAX_LEN?"#7A3210":"#E07B39")+"'/><text x='"+(x+30)+"' y='"+(172-bh)+"' text-anchor='middle' font-size='12' font-weight='700' fill='#38251A'>"+L[k]+"</text><text x='"+(x+30)+"' y='200' text-anchor='middle' font-size='13' fill='#38251A'>"+k+" words</text>";});
+ h+="<text x='580' y='16' text-anchor='end' font-size='13' fill='#7A3210'>dark bar = 95th percentile = MAX_LEN</text>";svg.innerHTML=h;svg.setAttribute("aria-label","Headline length counts: "+ks.map(k=>k+" words: "+L[k]).join(", "));})();
+
+/* one-hot */
+(function(){$("#oh-out").innerHTML="<div class='tw' style='margin:0'><table class='hm'><tr><th>Class</th><th>Index</th><th>One-hot row</th></tr>"+CL.map((c,i)=>"<tr><td>"+c+"</td><td>"+i+"</td><td>["+CL.map((_,j)=>j===i?1:0).join(" ")+"]</td></tr>").join("")+"</table></div><p style='margin:8px 0 0'>The first two training rows were: "+D.y2.map(r=>"<code>["+r.join(" ")+"]</code>").join(" and ")+". The label matrix has shape (1768, 5).</p>";})();
+
+/* padding */
+(function(){const w=D.ex[0].split(" "),ids=D.ex[1],sl=$("#pad-m");function r(){const m=+sl.value;$("#pad-mv").textContent=m;let words=w.slice(0,m),i2=ids.slice(0,m);while(i2.length<m){i2.push(0);words.push("(pad)");}
+  $("#pad-out").innerHTML="<p style='margin:0 0 6px'>Cleaned text: <span class='mono' style='display:inline-block;padding:2px 8px'>"+esc(D.ex[0])+"</span></p><div style='display:flex;flex-wrap:wrap;gap:4px'>"+i2.map((v,k)=>"<div style='text-align:center;min-width:56px;border:1.5px solid "+(v?"var(--orange)":"var(--line)")+";background:"+(v?"var(--orange-wash)":"#fff")+";border-radius:8px;padding:4px 6px;font:13px var(--mono)'><div>"+v+"</div><small style='font:11px var(--sans);color:var(--muted)'>"+words[k]+"</small></div>").join("")+"</div>";
+  $("#pad-note").textContent=m<ids.length?"Longer than MAX_LEN: the end is cut (truncating='post').":m===ids.length?"Exactly MAX_LEN: nothing added.":"Shorter than MAX_LEN: zeros are added at the end (padding='post'). In the notebook MAX_LEN = 10.";}
+ sl.addEventListener("input",r);r();})();
+
+/* model */
+(function(){const svg=$("#mdl-svg"),L=[["Embedding","84 → 32 per word","84 × 32 = 2,688"],["SimpleRNN(64)","reads 10 words","64 × (32 + 64 + 1) = 6,208 (W_xh, W_hh and the bias)"],["Dense(5, softmax)","5 probabilities","64 × 5 + 5 = 325"]];let sel=1;
+ function r(){let h=arrow;L.forEach((l,i)=>{const x=20+i*230;h+="<g class='pnode"+(i===sel?" sel":"")+"' tabindex='0' role='button' aria-label='"+l[0]+"' data-i='"+i+"'><rect x='"+x+"' y='30' width='190' height='80' rx='10'/><text x='"+(x+95)+"' y='64' text-anchor='middle' font-size='15' font-weight='700' fill='"+(i===sel?"#fff":"#38251A")+"'>"+l[0]+"</text><text x='"+(x+95)+"' y='88' text-anchor='middle' font-size='12' fill='"+(i===sel?"#fff":"#6A5442")+"'>"+l[1]+"</text></g>";if(i<2)h+=line(x+192,70,x+228,70);});
+  svg.innerHTML=h;$$(".pnode",svg).forEach(g=>{const f=()=>{sel=+g.dataset.i;r();};g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});
+  $("#mdl .mdlo").innerHTML="<p style='margin:0'><strong>"+L[sel][0]+":</strong> "+L[sel][2]+" parameters. Total: 2,688 + 6,208 + 325 = <strong>9,221</strong>.</p>";}r();})();
+
+/* curves */
+(function(){const Hh=D.hist,n=D.epochs,sl=$("#crv-e"),svg=$("#crv-svg");let m="loss";const best=Hh.val_loss.indexOf(Math.min(...Hh.val_loss));
+ function r(){const e=+sl.value-1;$("#crv-ev").textContent=e+1;const a=Hh[m],b=Hh["val_"+m],W=640,H=260,L=48,B=34,mx=m==="loss"?Math.max(...a,...b)*1.05:1,mn=m==="loss"?0:Math.min(...a,...b)-.05;
+  const x=i=>L+i/(n-1)*(W-L-16),y=v=>H-B-(v-mn)/(mx-mn)*(H-B-16);let h="";
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;h+="<line x1='"+L+"' x2='"+(W-10)+"' y1='"+y(v)+"' y2='"+y(v)+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-6)+"' y='"+(y(v)+4)+"' font-size='11' text-anchor='end' fill='#6A5442'>"+v.toFixed(2)+"</text>";}
+  h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+a.map((v,i)=>x(i)+","+y(v)).join(" ")+"'/><polyline fill='none' stroke='#7A3210' stroke-width='3' stroke-dasharray='7 5' points='"+b.map((v,i)=>x(i)+","+y(v)).join(" ")+"'/>";
+  a.forEach((v,i)=>h+="<text x='"+x(i)+"' y='"+(H-16)+"' font-size='11' text-anchor='middle' fill='#38251A'>"+(i+1)+"</text>");
+  h+="<circle cx='"+x(e)+"' cy='"+y(a[e])+"' r='7' fill='#B84A12'/><rect x='"+(x(e)-6)+"' y='"+(y(b[e])-6)+"' width='12' height='12' fill='#7A3210'/>";
+  if(m==="loss")h+="<line x1='"+x(best)+"' x2='"+x(best)+"' y1='14' y2='"+(H-B)+"' stroke='#4E5B3A' stroke-width='2' stroke-dasharray='2 4'/><text x='"+(x(best)+5)+"' y='26' font-size='12' fill='#4E5B3A'>best val loss (epoch "+(best+1)+")</text>";
+  h+="<text x='"+(W-12)+"' y='"+(H-B-6)+"' text-anchor='end' font-size='12' fill='#38251A'>solid = train · dashed = validation</text>";svg.innerHTML=h;svg.setAttribute("aria-label",m+" by epoch, train and validation");
+  $("#crv-note").innerHTML="Epoch <strong>"+(e+1)+"</strong>: train "+m+" <strong>"+a[e].toFixed(3)+"</strong>, validation <strong>"+b[e].toFixed(3)+"</strong>. Validation loss was lowest at epoch "+(best+1)+"; with patience 3, early stopping ended training at epoch "+n+" and restored those best weights.";}
+ sl.addEventListener("input",r);tabs($("#crv"),".tab",b=>{m=b.dataset.m;r();});r();})();
+
+/* confusion */
+(function(){const C=D.cm;let v="n";function r(){let h="<tr><th>true ↓ / predicted →</th>"+CL.map(c=>"<th>"+c+"</th>").join("")+"</tr>";
+  C.forEach((row,i)=>{const s=row.reduce((a,b)=>a+b,0);h+="<tr><th class='rw' style='cursor:default'>"+CL[i]+"</th>"+row.map((n,j)=>{const sh=n/s;return "<td tabindex='0' data-i='"+i+"' data-j='"+j+"' style='background:"+heat(v==="n"?(i===j?sh:sh*3):sh)+";color:"+(sh>.5?"#fff":"inherit")+";font-weight:"+(i===j?700:400)+"'>"+(v==="n"?n:(sh*100).toFixed(0)+"%")+"</td>";}).join("")+"</tr>";});
+  $("#cm-t").innerHTML=h;$$("#cm-t td").forEach(td=>{const f=()=>{const i=+td.dataset.i,j=+td.dataset.j;$("#cm-note").textContent=i===j?C[i][j]+" "+CL[i]+" headlines were correctly labelled "+CL[i]+".":C[i][j]+" true "+CL[i]+" headline"+(C[i][j]===1?"":"s")+" predicted as "+CL[j]+".";};td.addEventListener("mouseenter",f);td.addEventListener("focus",f);td.addEventListener("click",f);});}
+ tabs($("#cm"),".tab",b=>{v=b.dataset.v;r();});r();$("#cm-note").textContent="Hover or focus a cell. The diagonal is correct predictions; off-diagonal cells are mix-ups.";
+ $("#rep").innerHTML=CL.map(c=>{const q=D.report[c];return "<tr><td>"+c+"</td><td>"+q.precision.toFixed(2)+"</td><td>"+q.recall.toFixed(2)+"</td><td>"+q["f1-score"].toFixed(2)+"</td><td>"+q.support+"</td></tr>";}).join("")+"<tr><td><strong>weighted avg</strong></td><td>"+D.report["weighted avg"].precision.toFixed(2)+"</td><td>"+D.report["weighted avg"].recall.toFixed(2)+"</td><td>"+D.report["weighted avg"]["f1-score"].toFixed(2)+"</td><td>442</td></tr>";
+ hbars("#err-pairs",D.pairs.map(p=>[p[0]+" → "+p[1],p[2]]),null,v=>v,190);
+ $("#err-ex").innerHTML=D.mis_ex.map(m=>"<div class='cardrev' style='margin-bottom:6px'><b>true "+m[1]+" → predicted "+m[2]+" · confidence "+m[3]+"</b><br>"+esc(m[0])+"</div>").join("");
+ $("#prd-out").innerHTML=D.tests.map(t=>"<div class='hit'>"+esc(t[0])+"<small>→ "+t[1]+" ("+t[2]+")</small></div>").join("");
+ hbars("#bi-p",[["One direction",D.total],["Bidirectional",D.bi.params]],null,v=>v.toLocaleString(),130);
+ $("#bi-p").insertAdjacentHTML("beforebegin","<h4 style='margin-top:0'>Parameters</h4>");$("#bi-a").insertAdjacentHTML("beforebegin","<h4 style='margin-top:0'>Test accuracy</h4>");
+ hbars("#bi-a",[["One direction",D.acc*100],["Bidirectional",D.bi.acc*100]],null,v=>v.toFixed(1)+"%",130);
+ $$("#bi-a .bar i").forEach((e,i)=>e.style.width=[D.acc,D.bi.acc][i]*100+"%");})();
+})();
+</script></body></html>

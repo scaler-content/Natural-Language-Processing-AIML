@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NLP: What Are They Talking About? Post-Read</title>
+    <style>
+:root{
+  --bg:#F1E8D6; --surface:#FAF5EA; --sand:#E7DAC3; --line:#D1C1A3;
+  --ink:#38251A; --muted:#6A5442;
+  --orange:#B84A12; --orange-2:#E07B39; --amber:#D9962F; --rust:#7A3210; --tan:#9A7B4F;
+  --orange-wash:#F6DFC8; --amber-wash:#F3E3BD;
+  --radius:14px; --shadow:0 1px 2px rgba(56,37,26,.08),0 6px 20px rgba(56,37,26,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans)}
+a{color:var(--orange)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:60}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(241,232,214,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:6px;overflow-x:auto;max-width:1100px;scrollbar-width:thin}
+nav.toc a{display:block;white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--sand);color:var(--ink)}
+nav.toc a.on{background:var(--orange);color:#fff}
+/* hero */
+header.hero{background:linear-gradient(160deg,#7A3210 0%,#B84A12 55%,#D9822B 100%);color:#FFF6E8;padding:72px 20px 64px}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+.eyebrow{font:700 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.hero h1{font:700 clamp(34px,6vw,58px)/1.08 var(--serif);margin:14px 0 18px}
+.hero p{font-size:19px;max-width:640px;margin:0;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,246,232,.5);padding:5px 12px;border-radius:999px;font-size:14px}
+/* sections */
+main{padding-bottom:40px}
+section.sec{padding:56px 0 8px}
+.num{display:inline-block;font:700 13px var(--sans);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+h2{font:700 clamp(26px,4vw,36px)/1.2 var(--serif);margin:6px 0 16px}
+h3{font:700 22px/1.3 var(--serif);margin:36px 0 10px}
+h4{font:700 16px var(--sans);margin:18px 0 6px;color:var(--rust)}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--muted)}
+code{font:.88em var(--mono);background:var(--sand);padding:2px 6px;border-radius:5px}
+pre{background:#33231A;color:#F6E9D3;padding:16px 18px;border-radius:12px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0 20px}
+pre code{background:none;padding:0;color:inherit}
+details.code{margin:14px 0 20px}
+details.code summary,details.more summary{cursor:pointer;font-weight:700;color:var(--orange);padding:6px 0}
+details.code pre{margin-top:6px}
+/* cards & callouts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:22px 0}
+.card>h4:first-child,.card>.ctitle{margin-top:0}
+.ctitle{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.callout{border-left:5px solid var(--orange);background:var(--orange-wash);padding:14px 18px;border-radius:0 12px 12px 0;margin:20px 0}
+.callout.tan{border-color:var(--tan);background:var(--amber-wash)}
+.callout strong.k{display:block;font:700 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--rust);margin-bottom:4px}
+.callout p:last-child{margin:0}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px dashed var(--tan);padding:16px 18px;border-radius:12px;margin:20px 0}
+.analogy .ic{font-size:26px;line-height:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* story */
+.story{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:24px 0;position:relative;overflow:hidden}
+.story:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--orange-2)}
+blockquote{margin:14px 0;padding:10px 18px;border-left:4px solid var(--amber);font:italic 19px/1.6 var(--serif);color:var(--rust);background:transparent}
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--sand);font-weight:700;color:var(--rust)}
+tr:last-child td{border-bottom:0}
+/* tabs / buttons */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.btn{font:600 15px var(--sans);border:1.5px solid var(--orange);background:transparent;color:var(--orange);padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab:hover,.btn:hover{background:var(--orange-wash)}
+.tab[aria-selected="true"],.btn.pri{background:var(--orange);color:#fff}
+.panel[hidden]{display:none}
+select,input[type=text],textarea{font:15px var(--mono);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-weight:600;font-size:14px}
+/* chips */
+.tok{display:inline-block;font:14px var(--mono);padding:3px 9px;margin:3px;border-radius:8px;background:var(--sand);border:1px solid var(--line)}
+.tok.hl{background:var(--orange);color:#fff;border-color:var(--orange)}
+.tok.dim{opacity:.55;text-decoration:line-through}
+.tok.keep{background:var(--amber-wash);border-color:var(--amber)}
+.tok.neg{background:var(--rust);color:#fff;border-color:var(--rust)}
+mark{background:var(--amber);color:var(--ink);padding:0 2px;border-radius:3px}
+mark.add{background:var(--orange-wash);outline:1px solid var(--orange-2)}
+del.rm{background:#EDC9B0;color:var(--rust);text-decoration:line-through}
+.mono{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0}
+.badge{display:inline-block;font:700 12px var(--sans);padding:2px 9px;border-radius:999px;border:1px solid var(--rust);color:var(--rust);margin-left:6px;vertical-align:middle}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pane{flex:1 1 300px;min-width:0}
+.pane h5{margin:0 0 4px;font:700 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* bars */
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;font:14px var(--mono)}
+.bar i{display:block;height:18px;background:var(--orange-2);border-radius:4px;min-width:4px;transition:width .35s}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* stepper */
+input[type=range]{width:100%;accent-color:var(--orange)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1 1 90px;font:600 13px var(--sans);padding:8px 6px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;color:var(--muted)}
+.steps button[aria-current="true"]{background:var(--orange);color:#fff;border-color:var(--orange)}
+.steps button.done{border-color:var(--orange-2);color:var(--rust)}
+/* quiz */
+.quiz{background:var(--amber-wash);border:1px solid var(--amber);border-radius:var(--radius);padding:20px;margin:28px 0}
+.quiz .q{font-weight:700;margin:0 0 10px}
+.quiz .opts{display:grid;gap:8px}
+.opt{text-align:left;font:16px var(--sans);padding:10px 14px;border:1.5px solid var(--tan);background:var(--surface);border-radius:10px;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){background:#fff}
+.opt.right{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.opt.wrong{background:#fff;border-style:dashed;text-decoration:line-through;opacity:.75}
+.fb{margin-top:12px;font-size:15.5px}
+.fb[hidden]{display:none}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow button{flex:1 1 130px;text-align:left;border:1.5px solid var(--orange);background:var(--surface);color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:600 14px/1.35 var(--sans);position:relative}
+.flow button small{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.flow button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--orange);color:#fff;font-size:13px;margin-bottom:6px}
+.flow button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.flow button[aria-pressed="true"] small{color:#FFE9D2}
+.flow button[aria-pressed="true"] b{background:#fff;color:var(--orange)}
+.reveal{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px}
+.reveal summary{cursor:pointer;font-weight:700}
+.reveal summary::marker{color:var(--orange)}
+.regpart{cursor:help;border-bottom:2px dotted var(--orange);padding:0 1px}
+.regpart:hover,.regpart:focus{background:var(--orange-wash)}
+#regexplain{min-height:3em;margin-top:10px}
+footer{background:var(--ink);color:#E9D9BC;text-align:center;padding:28px 16px;font-size:15px;margin-top:40px}
+@media (max-width:600px){body{font-size:16px}.bar{grid-template-columns:90px 1fr 24px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.wchip{display:inline-flex;flex-direction:column;align-items:center;margin:3px;padding:4px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:14px var(--mono);vertical-align:top}
+.wchip small{font:700 11px var(--sans);color:var(--muted)}
+.wchip.p{border-color:var(--orange);background:var(--orange-wash)}
+.mat td,.mat th{padding:7px 10px;text-align:center;font:14px var(--mono)}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stack span{display:flex;align-items:center;justify-content:center;font:700 12px var(--sans);color:#fff;min-width:0;overflow:hidden}
+.pnode{cursor:pointer}.pnode rect,.pnode ellipse{fill:var(--surface);stroke:var(--orange);stroke-width:2}
+.pnode.sel rect,.pnode.sel ellipse{fill:var(--orange)}.pnode.sel text{fill:#fff}
+code{overflow-wrap:anywhere}.big{font:700 28px var(--serif);color:var(--orange)}
+.cardrev{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.cardrev b{display:inline-block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a><div id="progress" aria-hidden="true"></div>
+<header class="hero"><div class="wide">
+ <div class="eyebrow">Natural Language Processing · Class 4</div>
+ <h1>What Are They Talking About? Topic Modelling with LDA on Customer Reviews</h1>
+ <p>Move from “how people feel” to “what people discuss” by discovering recurring themes in customer reviews with LDA.</p>
+ <div class="chips"><span>Topic modelling</span><span>Data quality</span><span>Word cloud limits</span><span>POS filtering</span><span>Dirichlet &amp; alpha</span><span>Gensim LDA</span><span>Coherence</span></div></div></header>
+<nav class="toc" aria-label="Sections"><ul>
+ <li><a href="#intro">Story</a></li><li><a href="#s1">1 · Topics</a></li><li><a href="#s2">2 · Problem &amp; data</a></li><li><a href="#s3">3 · EDA</a></li><li><a href="#s4">4 · Preprocessing</a></li><li><a href="#s5">5 · Word clouds</a></li><li><a href="#s6">6 · POS filtering</a></li><li><a href="#s7">7 · LDA</a></li><li><a href="#results">Results</a></li><li><a href="#recap">Recap</a></li></ul></nav>
+<main id="main"><div class="wrap">
+
+<section class="sec" id="intro"><div class="story"><span class="num">The story · Riffwave Music Supply</span>
+ <p>Riffwave Music Supply sells guitar strings, cables, tuners, effects pedals and microphones through an online marketplace. Their storefront shows a healthy <strong>4.2 stars</strong> on average, yet returns have crept up and the support inbox is getting busier.</p>
+ <p>Kabir, the category manager, has 10,000 customer reviews and a simple request from his director:</p>
+ <blockquote>“Stop telling me the reviews are mostly positive. Tell me what customers are actually talking about, and where we should act first.”</blockquote>
+ <p style="margin:0">Last class measured <strong>how people feel</strong>. Kabir's problem is different: he needs to know <strong>what people discuss</strong>.</p></div>
+ <div class="callout tan"><strong class="k">About the numbers on this page</strong><p>Figures come from re-running the notebook's code (same generator, seed and settings). Topic models are sensitive to library versions, so a different run may separate topics differently from the ones shown here.</p></div></section>
+
+<section class="sec" id="s1"><span class="num">Section 1</span><h2>Introduction to topic modelling</h2>
+ <div class="tw"><table><thead><tr><th></th><th>Sentiment analysis</th><th>Topic modelling</th></tr></thead><tbody>
+  <tr><td><strong>Question</strong></td><td>How do people feel?</td><td>What do people talk about?</td></tr>
+  <tr><td><strong>Output</strong></td><td>A label or score per text</td><td>A set of themes, and how much each text belongs to each</td></tr>
+  <tr><td><strong>Needs labels?</strong></td><td>No (lexicons) or yes (ML models)</td><td>No — it is <strong>unsupervised</strong></td></tr>
+  <tr><td><strong>Example answer</strong></td><td>“62 percent of reviews are positive”</td><td>“Many reviews discuss cables, strings and tuner accuracy”</td></tr></tbody></table></div>
+ <p>A review that says “The cable is noisy” is negative <strong>and</strong> about cables. Sentiment gives the first half; topic modelling gives the second. Together they tell a seller what to fix.</p>
+ <p><strong>Topic modelling</strong> takes a large collection of documents and automatically finds groups of words that tend to appear together. Each group is a <strong>topic</strong>. Nobody tells the algorithm what the topics are, or what to call them.</p>
+ <div class="grid g2">
+  <div class="analogy" style="margin:0"><span class="ic" aria-hidden="true">📮</span><div><strong>The mail room.</strong> 10,000 unlabelled letters on a table. A clerk notices some use “invoice, payment, refund”, others “delivery, parcel, courier”, and groups them — without being told categories. You then name each pile.</div></div>
+  <div class="analogy" style="margin:0"><span class="ic" aria-hidden="true">📚</span><div><strong>The library.</strong> A book on the history of jazz can sit partly in music and partly in history. Each review is a <strong>mixture</strong> of topics, not a member of exactly one.</div></div></div>
+ <p style="margin-top:16px">Sentiment analysis is a thermometer; topic modelling is a map. The thermometer says it is hot. The map says where.</p>
+ <div class="card" id="lens"><div class="ctitle">Thermometer vs map · same reviews, two lenses</div>
+  <div class="tabs" role="group" aria-label="Lens"><button class="tab" data-l="s" aria-selected="true">Sentiment lens (stars)</button><button class="tab" data-l="t" aria-selected="false">Topic lens (dominant topic)</button></div>
+  <div class="grid g2" id="lens-grid" style="margin-top:12px"></div><p id="lens-note" style="margin:10px 0 0"></p></div>
+ <div class="quiz" data-q="Quiz 1. A seller already knows that 70 percent of their reviews are positive. Which question needs topic modelling rather than sentiment analysis?" data-a="3" data-opts='["Whether the average review tone improved after a price cut last month","Which star rating appears most often across every product category","How many reviews each reviewer wrote across the last calendar year","What recurring subjects customers write about when they mention their purchase"]' data-e="Topic modelling discovers the recurring themes (what people discuss). A measures tone, B and C are simple counts that need neither technique."></div>
+</section>
+
+<section class="sec" id="s2"><span class="num">Section 2</span><h2>Business problem and dataset</h2>
+ <p>Riffwave sells on a marketplace, so it cannot call customers. Reviews are the only large-scale voice of the customer it has. Kabir wants three answers:</p>
+ <ol><li>Which product themes do customers write about most?</li><li>Which themes carry the lowest ratings?</li><li>Which themes should the team improve first?</li></ol>
+ <h3>The dataset: Amazon Musical Instruments reviews</h3>
+ <p>Public Amazon review data stores one review per line in JSON (JSON Lines). Select a field to see what it holds.</p>
+ <div class="card" id="fields"><div class="tabs" role="tablist" aria-label="Fields"></div><div class="fo callout tan" style="margin:0" aria-live="polite"></div></div>
+ <p><strong>How sellers use review insights:</strong> find the recurring complaint behind returns (a failing connector, weak packaging); prioritise the product line where unhappy customers cluster; rewrite product pages and FAQs to answer repeated questions; and feed engineering and supplier conversations with specific evidence.</p>
+ <h3>A sample file with a hidden structure</h3>
+ <p>To stay self-contained, the notebook generates a realistic file with exactly this schema, including missing values and duplicates (swap one file path to use the real Musical_Instruments_5.json). Five <strong>product themes</strong> — strings, cables, tuners, pedals, microphones — each have their own vocabulary. Every review is about one main theme, sometimes a second, plus a generic opinion sentence such as “Good product, I like it.” That gives data with a hidden structure that LDA should recover.</p>
+ <div class="card" id="theme"><div class="ctitle">Theme vocabularies · cables are given worse ratings on purpose</div><div class="tabs" role="group" aria-label="Theme" id="th-tabs"></div><div id="th-out" aria-live="polite"></div></div>
+ <p>Cables get a worse rating mix than the others on purpose — the “needle in the haystack” Kabir should find at the end. Generic sentences (“Good product, I like it.”) are deliberate too: they will flood the word cloud and show why frequency alone misleads.</p>
+ <div class="card" id="gen"><div class="ctitle">Three generated reviews</div><div id="gen-list"></div></div>
+ <p>In total, 900 records are generated (about 5 percent made missing or blank, a few reviewer names missing), then 45 random records are copied back in as exact duplicates and everything is saved as <strong>JSON Lines</strong>.</p>
+ <details class="code"><summary>Show the loading code</summary><pre><code>df = pd.read_json("musical_instruments_reviews.json", lines=True, convert_dates=False)
+df["review_date"] = pd.to_datetime(df["unixReviewTime"], unit="s")</code></pre></details>
+</section>
+
+<section class="sec" id="s3"><span class="num">Section 3</span><h2>Data loading and exploratory data analysis</h2>
+ <p><code>pd.read_json(path, lines=True)</code> treats each line as one record; <code>convert_dates=False</code> stops Pandas guessing which columns are dates, so conversions stay explicit. A duplicated review makes its words look twice as common, and LDA will happily build a topic around that — garbage in, garbage out applies doubly.</p>
+ <h3>The data-quality checklist</h3>
+ <div class="card" id="dq"><div class="flow" role="group" aria-label="Checks"></div><div class="dqo callout tan" style="margin-bottom:0" aria-live="polite"></div></div>
+ <h3>What cleaning removed</h3>
+ <div class="card"><svg id="funnel" style="width:100%;height:auto" role="img"></svg><p style="margin:6px 0 0;font-size:15px">Missing values before cleaning: 31 reviews with no text and 41 with no reviewer name. The Unix timestamp is converted with <code>pd.to_datetime(..., unit="s")</code> and cross-checked against the text date; names are filled with “Anonymous”; the <code>helpful</code> list is split into two numeric columns.</p></div>
+ <h3>Ratings, volume and length</h3>
+ <div class="card"><div class="tabs" role="group" aria-label="Chart" id="eda-tabs"><button class="tab" data-c="r" aria-selected="true">Star ratings</button><button class="tab" data-c="y" aria-selected="false">Reviews per year</button><button class="tab" data-c="p" aria-selected="false">Most-reviewed products</button></div><svg id="eda" style="width:100%;height:auto" role="img"></svg><p id="eda-note" style="margin:6px 0 0"></p></div>
+ <p>The ratings lean positive, matching Riffwave's healthy average — but a single average hides what the unhappy customers are writing about. Median review length is 22 words after cleaning; short reviews give LDA fewer words to work with. Product ids alone tell us which items are popular, not what customers say about them.</p>
+ <div class="card"><h4 style="margin-top:0">AI Task 1: build a data-quality audit function</h4>
+  <p>The next file arrives next quarter, and someone has to repeat every check. Turn them into a reusable audit.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> for <code>audit_reviews(df)</code> returning a tidy DataFrame: missing values per column, blank reviewText, exact duplicates on reviewerID + asin + reviewText, ratings outside 1–5, dates outside 2000–today, without modifying the input.</li><li><strong>Verify, do not trust:</strong> run it on a freshly re-read copy and compare with the cleaning counts; add two bad rows (a rating of 7 and a blank review) and confirm both are caught; confirm the original DataFrame is unchanged.</li><li><strong>Integrate:</strong> call the audit before and after cleaning, and show every problem count drops to zero.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Which check would you add next if the data came from a different marketplace, and why?</p></div>
+</section>
+
+<section class="sec" id="s4"><span class="num">Section 4</span><h2>Text preprocessing</h2>
+ <p>Before any model can learn from text, the words must be cleaned and tokenized: <strong>clean</strong> (remove HTML and URLs, lowercase, letters only), <strong>tokenize</strong>, then <strong>remove stop words</strong>.</p>
+ <div class="callout"><strong class="k">A deliberate difference from Class 3</strong><p>Last class “not” and “no” were protected because they flip sentiment. Topic modelling asks <em>what</em> is being discussed, and “not” says nothing about that — so here negations are <strong>removed</strong> with the other stop words. Preprocessing is chosen by the question.</p></div>
+ <p>Two versions of each review are kept: <code>text_light</code> (HTML and extra spaces removed, <strong>capitalisation kept</strong>, needed for POS tagging) and <code>tokens</code> (fully cleaned, lowercase).</p>
+ <div class="card" id="pp"><div class="ctitle">One review through the pipeline · click a stage</div><div class="flow" role="group" aria-label="Stages"></div><div class="mono" id="pp-out" aria-live="polite"></div><p id="pp-note" style="margin:8px 0 0"></p></div>
+ <p>“not”, “but”, “the” and “my” disappear, and “Elixir” survives as “elixir”. After the functions run, the average review shrinks to its content-bearing words, while the original text is kept.</p>
+ <details class="code"><summary>Show the three functions</summary><pre><code>def light_clean(text):
+    text = re.sub(r"&lt;[^&gt;]+&gt;", " ", text)
+    text = re.sub(r"http\S+|www\.\S+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+def clean_text(text):
+    text = light_clean(text).lower()
+    text = re.sub(r"[^a-z\s]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+def tokenize_and_filter(text):
+    return [w for w in word_tokenize(text) if w not in STOP and len(w) &gt; 2]</code></pre></details>
+</section>
+
+<section class="sec" id="s5"><span class="num">Section 5</span><h2>Limitations of word clouds and word frequency</h2>
+ <p>The quickest way to “see” a text collection is a word cloud or frequency chart, but the most frequent words are usually the <strong>most generic</strong> ones. “good”, “great”, “like” and “love” appear in reviews of <em>every</em> product — frequent precisely because they are specific to nothing. They tell you people are happy, which the stars already said.</p>
+ <div class="analogy"><span class="ic" aria-hidden="true">🍝</span><div><strong>Analogy.</strong> Counting the most common words in a restaurant's reviews gives “food”, “good”, “place”: true and useless. The owner wants to know whether it is the pasta, the waiter or the parking. Frequency measures how often a word appears; insight comes from words that point at something specific.</div></div>
+ <div class="card" id="freq"><div class="ctitle">Top 20 words in all reviews (after stop-word removal)</div><div id="fq-bars" class="bars"></div><p style="margin:8px 0 0;font-size:15px"><span class="sw" style="display:inline-block;width:14px;height:14px;background:var(--rust);border-radius:3px;vertical-align:middle"></span>generic opinion words &nbsp; <span class="sw" style="display:inline-block;width:14px;height:14px;background:var(--orange-2);border-radius:3px;vertical-align:middle"></span>other words. No product theme appears in the top 20.</p></div>
+ <div class="card" id="share"><div class="ctitle">Share of reviews containing each generic word</div><div id="sh-bars" class="bars"></div><p style="margin:8px 0 0">When a word shows up in a large share of reviews about every product, it cannot separate one theme from another. That is the core reason frequency-based views fail for topic discovery.</p></div>
+ <div class="quiz" data-q="Quiz 2. Why do words such as “good” and “like” dominating a word cloud give a seller little business insight?" data-a="0" data-opts='["They appear across every product, so they cannot separate one theme from another","They always signal negative opinion, so they hide the praise customers wrote","The tokenizer removes them, so the word cloud cannot display them at all","They are rare words, so the cloud shrinks them to an unreadably small size"]' data-e="Generic words are frequent in all reviews, so they do not point to any specific subject. They are not rare, not negative by nature, and they are in the cloud because the tokenizer kept them."></div>
+</section>
+
+<section class="sec" id="s6"><span class="num">Section 6</span><h2>POS-based filtering with spaCy</h2>
+ <p>If the problem is too many generic words, a smarter filter than frequency is needed: think about <em>what kind of word</em> carries a topic.</p>
+ <div class="card"><div class="tw" style="margin-top:0"><table><thead><tr><th>Part of speech</th><th>Examples</th><th>Carries the topic?</th></tr></thead><tbody>
+  <tr><td>Noun</td><td>cable, tuner, strings, battery</td><td><strong>Yes</strong> — names the thing discussed</td></tr><tr><td>Proper noun</td><td>Elixir, Shure, Snark</td><td><strong>Yes</strong> — names a brand or product</td></tr>
+  <tr><td>Adjective</td><td>good, noisy, sturdy</td><td>Mostly tone (that is sentiment)</td></tr><tr><td>Verb</td><td>works, bought, stopped</td><td>Mostly generic actions</td></tr><tr><td>Adverb, determiner</td><td>very, the</td><td>No</td></tr></tbody></table></div></div>
+ <p>Keeping <strong>nouns and proper nouns</strong> only keeps the words that name subjects and loses most generic opinion words. This <strong>POS filtering</strong> is the most useful trick for readable topics. spaCy provides a POS tag (<code>token.pos_</code>), a lemma (<code>token.lemma_</code>, “strings” → “string”) and a stop-word flag.</p>
+ <h3>Tag a sentence</h3>
+ <div class="card" id="posbox"><div class="mono">I bought a Boss tuner for my acoustic guitar and the clip is sturdy.</div>
+  <div class="tabs" role="group" aria-label="Keep" style="margin-top:10px"><button class="tab" data-k="all" aria-selected="true">All tokens</button><button class="tab" data-k="np" aria-selected="false">Keep nouns &amp; proper nouns</button></div>
+  <div id="pos-toks" aria-live="polite"></div><p id="pos-note" style="margin:8px 0 0"></p></div>
+ <div class="callout"><strong class="k">Tag first, lowercase after</strong><p>POS taggers use capitalisation as a clue: a capitalised “Boss” mid-sentence is probably a brand (PROPN). Lowercase it and the tagger loses that signal — so <code>text_light</code> keeps its original case and lemmas are lowercased <em>after</em> tagging.</p></div>
+ <div class="card" id="casebox"><div class="ctitle">Why case matters · “Priya complained to FreshCart about eggs delivered in Koramangala.”</div>
+  <div class="tabs" role="group" aria-label="Casing"><button class="tab" data-c="0" aria-selected="true">Original</button><button class="tab" data-c="1" aria-selected="false">Lowercased</button></div><div id="case-toks"></div><p id="case-note" style="margin:8px 0 0"></p></div>
+ <p>(In this particular run spaCy tagged “Boss” as a noun with or without capitals, so the clearer demonstration is the brand and place names above.)</p>
+ <div class="card"><div class="ctitle">Lemmas depend on the tag</div><div class="tw" style="margin:0"><table><thead><tr><th>Word</th><th>Lemma</th><th>POS</th></tr></thead><tbody><tr><td>better</td><td>well</td><td>ADV</td></tr><tr><td>mice</td><td>mouse</td><td>NOUN</td></tr><tr><td>ran</td><td>run</td><td>VERB</td></tr></tbody></table></div><p style="margin:8px 0 0">None follows a strip-the-suffix rule. spaCy uses the word <em>with its POS tag</em> and a lookup table of exceptions. Here “better” alone is tagged as an adverb, so it maps to “well”.</p></div>
+ <p>The notebook's <code>extract_nouns</code> tags many reviews at once with <code>nlp.pipe</code>, skips stop words, non-alphabetic tokens and very short lemmas, lowercases the lemma after tagging, and drops a short <strong>domain-specific stop-word list</strong> of generic nouns: <em>product, item, thing, time, way, bit, lot, day, week, month, year, quality, value, price, none</em>.</p>
+ <h3>Before and after</h3>
+ <div class="card" id="ba"><div class="tabs" role="group" aria-label="View"><button class="tab" data-v="b" aria-selected="true">Before: all tokens</button><button class="tab" data-v="a" aria-selected="false">After: nouns + proper nouns</button></div><div class="bars" id="ba-bars" style="margin-top:10px"></div><p id="ba-note" style="margin:8px 0 0"></p></div>
+ <div class="card" id="adj"><div class="ctitle">Adjectives: unhappy (≤2★) vs happy (≥4★) reviewers</div><div class="grid g2"><div><h4 style="margin-top:0">Low-rated</h4><div id="adj-lo"></div></div><div><h4 style="margin-top:0">High-rated</h4><div id="adj-hi"></div></div></div><p style="margin:8px 0 0">The lists differ in tone words — negative adjectives on one side, positive on the other. That is sentiment, not topic, which confirms why nouns go to the topic model and adjectives are left to sentiment analysis.</p></div>
+ <div class="quiz" data-q="Quiz 3. Why do we run spaCy POS tagging on text that keeps its original capitalisation instead of lowercased text?" data-a="2" data-opts='["Lowercase text makes spaCy skip the tagging step and return no tags","Capital letters are required for the lemmatizer to produce root words","Capitalised names help the tagger recognise proper nouns such as brands","Original casing lets spaCy remove stop words faster than lowercase text"]' data-e="Capitalisation is a clue the tagger uses to spot proper nouns such as brand names. Lowercasing first throws that clue away, so we lowercase the lemmas only after tagging."></div>
+</section>
+
+<section class="sec" id="s7"><span class="num">Section 7</span><h2>Latent Dirichlet Allocation (LDA)</h2>
+ <p>There is now a clean list of meaningful nouns for each review, but frequency still cannot say which words belong together. <strong>LDA</strong> does that.</p>
+ <h3>Two big ideas</h3>
+ <div class="grid g2"><div class="card" style="margin:0"><div class="ctitle">1 · Documents are mixtures of topics</div><p style="margin:0">A review might be 70% “cables” and 30% “amplifiers”.</p></div><div class="card" style="margin:0"><div class="ctitle">2 · Topics are mixtures of words</div><p style="margin:0">The “cables” topic gives high probability to “cable”, “jack”, “plug”, “noise” and low probability to “strings”.</p></div></div>
+ <div class="tw"><table><thead><tr><th>Name</th><th>Describes</th><th>Example</th></tr></thead><tbody><tr><td><strong>Document-topic distribution</strong></td><td>How much each topic is in a review</td><td>Review 12: cables 0.7, tuners 0.2, strings 0.1</td></tr><tr><td><strong>Topic-word distribution</strong></td><td>How likely each word is within a topic</td><td>Cables topic: cable 0.15, jack 0.10, plug 0.08 …</td></tr></tbody></table></div>
+ <h3>The generative story, and running it backwards</h3>
+ <p>LDA imagines how a review was written: (1) pick a topic mixture for the review (a Dirichlet draw); (2) for each word slot, pick a topic from that mixture, then a word from that topic's word distribution. LDA runs this story <strong>backwards</strong>: it sees only the words and works out which mixtures and word distributions would most plausibly have produced them — <strong>inference</strong>. Click a node:</p>
+ <div class="card"><svg id="plate" viewBox="0 0 760 290" style="width:100%;height:auto" role="img" aria-label="Plate diagram: alpha leads to topic mixture, then topic of each word, then observed word; eta leads to word distribution per topic, which also feeds the observed word"></svg><div id="plate-out" class="callout tan" aria-live="polite" style="margin:10px 0 0"></div></div>
+ <div class="analogy"><span class="ic" aria-hidden="true">📻</span><div><strong>Analogy: a radio station.</strong> Each hour of programming (a document) mixes genres (topics) in some proportions, and each genre has favourite songs (words). With only the playlists, LDA is the process of figuring out the genres and each hour's mix.</div></div>
+ <h3>The Dirichlet part, and the alpha dial</h3>
+ <p>A <strong>Dirichlet distribution</strong> produces non-negative numbers that add up to 1 — exactly what a topic mixture is. <strong>alpha</strong> controls the document-topic mixture: small alpha (below 1) gives reviews dominated by one or two topics; large alpha spreads them across many. <strong>eta</strong> does the same for topic-word distributions: small eta gives topics with few, distinctive words.</p>
+ <div class="card" id="dir"><label for="al">alpha = <strong id="alv"></strong></label><input type="range" id="al" min="-1.3" max="1.3" step="0.02" value="-1"><div id="dir-rows"></div><p style="margin:8px 0 0">Average weight of the strongest topic over 2,000 draws: <span class="big" id="dir-max"></span></p><p id="dir-ref" style="margin:4px 0 0;font-size:15px;color:var(--muted)">In the notebook's run (5 topics): alpha 0.1 → 0.80 · alpha 1 → 0.45 · alpha 10 → 0.28.</p><button class="btn" id="dir-re" type="button">Redraw</button></div>
+ <div class="quiz" data-q="Quiz 4. In the Dirichlet sampling demo, what does a small alpha such as 0.1 do to a review's topic mixture?" data-a="1" data-opts='["It spreads the weight almost evenly across every topic in the model","It concentrates most of the weight on one or two topics per review","It increases the number of topics the model is allowed to discover","It forces every review to be assigned to exactly the same topic"]' data-e="Small alpha gives sparse mixtures, with most of the weight on one or two topics. Large alpha spreads it evenly. Alpha does not change the number of topics, which we set separately."></div>
+ <p>If every review discussed only one product, expect a small alpha; if customers often compare several products in one review, expect a larger one.</p>
+ <h3>A tiny generative world</h3>
+ <p>Three topics and nine words, written by hand as probability tables (each row sums to 1). This table is what LDA calls the topic-word distribution and will try to <em>learn</em> from real reviews.</p>
+ <div class="tw"><table class="mat" id="phi"></table></div>
+ <div class="card" id="gw"><div class="row"><div class="pane"><label for="gwa">alpha for the review</label><select id="gwa"><option value="0.1">0.1 (sticks to one theme)</option><option value="5">5 (mixes themes)</option></select></div><div class="pane"><button class="btn pri" id="gwb" type="button">Generate a review</button></div></div><div id="gw-out" aria-live="polite" style="margin-top:12px"></div><p style="margin:8px 0 0">The generative story run forwards. LDA does the <strong>reverse</strong>: given only the generated words, it estimates the mixtures and topic-word tables.</p></div>
+
+ <h3>Preparing the data for Gensim</h3>
+ <p>Gensim needs a <strong>Dictionary</strong> (each unique word → integer id), a <strong>corpus</strong> (each review as a bag of words: (word id, count) pairs), and <strong>filtering</strong> of words that are too rare or too common. <code>filter_extremes(no_below=5, no_above=0.5)</code> drops words in fewer than 5 reviews and words in more than 50% of reviews. POS filtering removes generic words by grammar; <code>filter_extremes</code> by how widely they are spread.</p>
+ <div class="card" id="gs"><div class="flow" role="group" aria-label="Steps"></div><div class="gso callout tan" aria-live="polite" style="margin-bottom:0"></div></div>
+ <details class="code"><summary>Show the Gensim preparation and training code</summary><pre><code>dictionary = corpora.Dictionary(df_lda["pos_tokens"])
+dictionary.filter_extremes(no_below=5, no_above=0.5, keep_n=2000)
+df_lda["bow"] = [dictionary.doc2bow(toks) for toks in df_lda["pos_tokens"]]
+
+lda = LdaModel(corpus=corpus, id2word=dictionary, num_topics=5,
+               random_state=42, passes=15, iterations=100,
+               alpha="auto", eta="auto", chunksize=200)</code></pre></details>
+ <p>Training uses 5 topics. <code>random_state</code> makes the run repeatable; <code>passes</code> is how many times the model reads the corpus; <code>alpha="auto"</code> and <code>eta="auto"</code> learn both priors from the data. Topic numbers are arbitrary: “Topic 0” here has no relation to “Topic 0” in another run. LDA never saw the word “cables” as a theme — it found words that keep appearing together.</p>
+</section>
+
+<section class="sec" id="results"><span class="num">Reading the model</span><h2>From topic words to business meaning</h2>
+ <h3>The learned topics</h3>
+ <p>Each topic's top 8 words with their probability within the topic. Try naming each one before reading the notes.</p>
+ <div class="card" id="tp"><div class="tabs" role="tablist" aria-label="Topics" id="tp-tabs"></div><svg id="tp-svg" style="width:100%;height:auto" role="img"></svg><div id="tp-note" class="callout tan" aria-live="polite" style="margin:0"></div></div>
+ <h3>Interpreting topics</h3>
+ <div class="card" id="rt"><div class="flow" role="group" aria-label="Routine"></div><div class="rto callout tan" aria-live="polite" style="margin-bottom:0"></div></div>
+ <div class="quiz" data-q="Quiz 5. LDA returns a topic whose top words are cable, jack, plug, noise and shielding. What happens next?" data-a="3" data-opts='["LDA also returns a text label such as “cable problems” for the topic","The label is chosen automatically by whichever coherence score is highest","The topic is discarded because the word list contains no proper nouns","A person reads the top words and sample reviews, then names the topic"]' data-e="LDA outputs probability-weighted word lists, not names. An analyst checks the words and example reviews, then labels the topic."></div>
+ <h3>How many topics? Coherence</h3>
+ <p>Start with a business-sized number — what could a team act on? Then compare <strong>coherence</strong> (c_v), which checks whether a topic's top words tend to appear together in real reviews; higher is generally better. Prefer the simplest k near the top, and always read the topics: a high-scoring model with unreadable topics is not useful.</p>
+ <div class="card"><svg id="coh" style="width:100%;height:auto" role="img"></svg><p id="coh-note" style="margin:6px 0 0"></p></div>
+ <div class="card"><h4 style="margin-top:0">AI Task 2: compare alpha settings with coherence and topic sparsity</h4>
+  <ol><li><strong>Prompt an AI assistant</strong> to train <code>LdaModel</code> with the same num_topics, passes and random_state but alpha “symmetric”, “asymmetric” and “auto”, computing (a) c_v coherence (<code>processes=1</code>) and (b) the average highest topic probability per review via <code>get_document_topics(minimum_probability=0.0)</code>, returned as a tidy DataFrame.</li><li><strong>Verify, do not trust:</strong> train one setting twice with the same random_state and confirm identical topics; check the “average strongest topic” lies between 0 and 1; read the top words of the best and worst settings; compare with the Dirichlet demo.</li><li><strong>Integrate:</strong> if another setting gives clearly more readable topics, retrain and redraw the bar charts.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Why is coherence alone not enough to choose a model for Kabir?</p></div>
+ <h3>Each review's topic mixture</h3>
+ <p>Asking the model how much of each topic a review contains gives a table with one row per review and one column per topic; each row adds up to 1. This is the document-topic distribution, now learned from real reviews.</p>
+ <div class="card" id="dm"><label for="dm-s">Review</label><select id="dm-s"></select><div class="mono" id="dm-t" style="margin:10px 0"></div><div class="stack" id="dm-b" role="img"></div><div id="dm-l" style="margin-top:8px;font-size:14.5px"></div></div>
+ <h3>Turning themes into priorities</h3>
+ <p>Each review is assigned to its <strong>dominant topic</strong>, then joined to star ratings. Sort or switch the metric:</p>
+ <div class="card" id="biz"><div class="tabs" role="group" aria-label="Metric"><button class="tab" data-m="share" aria-selected="true">Share of reviews (%)</button><button class="tab" data-m="mean" aria-selected="false">Average star rating</button><button class="tab" data-m="low" aria-selected="false">% rated 1–2 stars</button></div><svg id="biz-svg" style="width:100%;height:auto" role="img"></svg>
+  <div class="tw"><table><thead><tr><th>Topic</th><th>Reviews</th><th>Share</th><th>Mean rating</th><th>% 1–2★</th></tr></thead><tbody id="biz-tb"></tbody></table></div></div>
+ <div class="callout"><strong class="k">Read this carefully</strong><p>In this run, topic 3 (a merge of cables and pedals) is the biggest at 42%, and topic 2 (tuners) has the lowest average rating and the highest share of 1–2★ reviews (25%). The cables theme is the one built to be unhappy, but it is blended with pedals here, which dilutes its signal. Mixed topics (3 and 4) are exactly the “problems to check” from the routine above — they may mean more topics are needed, or that filtering missed something. The story's ending assumes a run that separates cables cleanly; a topic's rating is a pointer for further investigation, never a cause.</p></div>
+ <div class="card"><div class="ctitle">Cross-check · most-reviewed product ids</div><div id="asin-bars" class="bars"></div><p style="margin:8px 0 0;font-size:15px">Product ids starting <code>B002CAB</code> are the cables lines; the one in the top 8, <code>B002CAB002</code>, has the lowest mean rating there (3.34). Reading real reviews and checking against another view like this is how topic results get validated.</p></div>
+ <h3>Read the evidence</h3>
+ <p>Validation means printing the reviews that belong most strongly to the lowest-rated topic (topic 2 in this run):</p>
+ <div id="evid"></div>
+ <div class="card" style="margin-top:20px"><h4 style="margin-top:0">AI Task 3: a one-page topic report for the seller</h4>
+  <p>Kabir wants a short table per topic: name, size, average rating, top words and two example reviews, automated from the model outputs.</p>
+  <ol><li><strong>Prompt an AI assistant</strong> for <code>topic_report(df_lda, lda, names=None, n_examples=2)</code> returning one row per topic: name (or top 3 words), review count, share, mean rating, % rated ≤2, top 8 words, and the n reviews with the highest dominant_prob, sorted by % low ratings.</li><li><strong>Verify, do not trust:</strong> recompute counts and means for two topics by hand with a groupby; read the example reviews to confirm they belong; confirm shares add to 100%.</li><li><strong>Integrate:</strong> name each topic in a dictionary, pass it as <code>names</code>, and export with <code>to_csv</code>.</li></ol>
+  <p style="margin:0"><strong>Reflect:</strong> Which column would most change Kabir's decision about where to act first, and what could still mislead him?</p></div>
+</section>
+
+<section class="sec" id="recap"><span class="num">Recap</span><h2>What we covered</h2>
+ <div class="grid g2">
+  <div class="card" style="margin:0"><div class="ctitle">Key takeaways</div><ul style="margin:0;padding-left:20px">
+   <li><strong>Sentiment</strong> tells you how people feel; <strong>topic modelling</strong> tells you what they discuss, with no labels needed.</li>
+   <li>Load JSON Lines with <code>pd.read_json(..., lines=True)</code>; convert Unix times with <code>pd.to_datetime(..., unit="s")</code>; check missing values and duplicates first.</li>
+   <li>For topics, preprocessing <strong>removes</strong> negations and stop words — the opposite of sentiment work.</li>
+   <li>Word clouds and frequency counts are dominated by generic words like “good” and “like”.</li>
+   <li><strong>POS filtering</strong> keeps nouns and proper nouns; tag original-case text, lowercase lemmas afterwards.</li>
+   <li><strong>LDA</strong>: each review a mixture of topics, each topic a mixture of words. <strong>Alpha</strong> shapes review-topic mixtures; <strong>eta</strong> shapes topic-word distributions.</li>
+   <li>In Gensim: Dictionary → filter extremes → bag-of-words corpus → <code>LdaModel</code> → <code>show_topic</code> / <code>get_document_topics</code>.</li>
+   <li>A human reads top words and example reviews and names each topic; linking dominant topics to ratings turns themes into priorities.</li></ul></div>
+  <div class="card" style="margin:0"><div class="ctitle">Common mistakes</div><ul style="margin:0;padding-left:20px">
+   <li>Using a raw word cloud and calling it insight.</li><li>Skipping de-duplication, so repeated reviews distort topics.</li><li>Lowercasing before POS tagging and losing brand names.</li><li>Forgetting to remove generic domain words (“product”, “item”).</li><li>Picking the number of topics by coherence only, without reading them.</li><li>Treating topic numbers as stable across runs, or trusting topics without reading real examples.</li><li>Reading a topic's average rating as a cause rather than a pointer.</li></ul></div></div>
+ <div class="story" style="margin-top:24px"><span class="num">Closing the story · Riffwave Music Supply</span>
+  <p>Kabir opens his report with named themes instead of a pile of reviews: what customers write about, how big each theme is, and how happy each one is. In this run the lowest-rated theme is the tuner topic, and he backs it with the actual reviews behind it.</p>
+  <p style="margin:0">He walks into the director's office with a single page: the theme, its size, its rating and the reviews behind it. The conversation is no longer about whether customers are happy. It is about where to act first, with the mixed topics flagged for a second modelling pass.</p></div></div>
+</section>
+</div></main>
+<footer>NLP: Class 4 (Post-Read)</footer>
+<script>const D={"samples": [[5, "strings", "Good product, I like it. The strings and the coating work well with my electric guitar."], [1, "cables", "I expected better, the cable feels bad for the pedalboard. I expected better, the wire feels weak for the mixer. Shipping was slow and the packaging was poor."], [3, "tuners", "The display and the screen work well with my ukulele. It is okay, nothing special."]], "n_lines": 945, "rating_counts": {"1.0": 66, "2.0": 70, "3.0": 79, "4.0": 201, "5.0": 432}, "year_counts": {"2010": 178, "2011": 175, "2012": 195, "2013": 175, "2014": 125}, "avg": 4.02, "median_len": 27.0, "mean_len": 25.8, "top_asin": [["B001STR002", 121, 4.29], ["B001STR001", 98, 4.34], ["B002CAB002", 87, 3.34], ["B002CAB001", 86, 3.63], ["B004PED001", 84, 4.37], ["B005MIC001", 83, 4.28], ["B004PED002", 81, 4.01], ["B003TUN001", 72, 3.71]], "ex": ["I bought these Elixir strings for my guitar!! They are NOT cheap, but the tone is great.", "i bought these elixir strings for my guitar they are not cheap but the tone is great", ["bought", "elixir", "strings", "guitar", "cheap", "tone", "great"]], "top20": [["like", 548], ["good", 487], ["great", 339], ["price", 331], ["would", 314], ["nice", 291], ["feels", 255], ["love", 250], ["buy", 216], ["bought", 200], ["work", 181], ["well", 181], ["works", 180], ["makes", 172], ["weeks", 168], ["still", 168], ["fine", 168], ["one", 167], ["solid", 142], ["bright", 135]], "ndistinct": 140, "share": {"good": 0.5, "great": 0.35, "like": 0.51, "love": 0.26, "nice": 0.31}, "pos1": [["I", "PRON", "I", true], ["bought", "VERB", "buy", false], ["a", "DET", "a", true], ["Boss", "NOUN", "boss", false], ["tuner", "NOUN", "tuner", false], ["for", "ADP", "for", true], ["my", "PRON", "my", true], ["acoustic", "ADJ", "acoustic", false], ["guitar", "NOUN", "guitar", false], ["and", "CCONJ", "and", true], ["the", "DET", "the", true], ["clip", "NOUN", "clip", false], ["is", "AUX", "be", true], ["sturdy", "ADJ", "sturdy", false], [".", "PUNCT", ".", false]], "pos2": [["i", "PRON"], ["bought", "VERB"], ["a", "DET"], ["boss", "NOUN"], ["tuner", "NOUN"], ["for", "ADP"], ["my", "PRON"], ["acoustic", "ADJ"], ["guitar", "NOUN"], ["and", "CCONJ"], ["the", "DET"], ["clip", "NOUN"], ["is", "AUX"], ["sturdy", "ADJ"], [".", "PUNCT"]], "lem": [["better", "well", "ADV"], ["mice", "mouse", "NOUN"], ["ran", "run", "VERB"]], "before15": [["like", 548], ["good", 487], ["great", 339], ["price", 331], ["would", 314], ["nice", 291], ["feels", 255], ["love", 250], ["buy", 216], ["bought", 200], ["work", 181], ["well", 181], ["works", 180], ["makes", 172], ["weeks", 168]], "after15": [["work", 221], ["shipping", 117], ["packaging", 117], ["guitar", 98], ["string", 77], ["tone", 76], ["tension", 75], ["fret", 73], ["tuning", 73], ["interface", 73], ["plug", 72], ["pack", 69], ["bridge", 68], ["jack", 67], ["neck", 67]], "brands": [["behringer", 37], ["joyo", 21], ["snark", 19], ["ernie", 19], ["ball", 19], ["hosa", 19], ["samson", 18], ["mogami", 13]], "lowadj": [["bad", 79], ["poor", 74], ["happy", 57], ["flimsy", 40], ["noisy", 34], ["weak", 33], ["cheap", 32], ["slow", 30], ["dull", 29], ["good", 25]], "highadj": [["good", 406], ["nice", 285], ["great", 283], ["fine", 156], ["solid", 135], ["bright", 124], ["sturdy", 110], ["clean", 110], ["amazing", 105], ["fast", 87]], "dir": {}, "dirsamples": {"0.1": [[0.048, 0.412, 0.0, 0.0, 0.541], [0.001, 0.0, 0.109, 0.89, 0.0], [0.0, 0.003, 0.994, 0.003, 0.0]], "1.0": [[0.088, 0.303, 0.19, 0.417, 0.002], [0.151, 0.042, 0.059, 0.513, 0.234], [0.461, 0.212, 0.272, 0.018, 0.037]], "10.0": [[0.175, 0.302, 0.112, 0.202, 0.209], [0.274, 0.178, 0.191, 0.148, 0.209], [0.29, 0.157, 0.1, 0.199, 0.254]]}, "dirmax": {"0.1": 0.8, "1.0": 0.45, "10.0": 0.28}, "dic1": 83, "kept1": 692, "dic2": 82, "nlda": 692, "bow0": [["connector", 1], ["elixir", 1], ["keyboard", 1], ["pack", 1], ["pedalboard", 1], ["tone", 1], ["wire", 2], ["work", 1]], "topics": [[["interface", 0.12], ["stand", 0.102], ["microphone", 0.091], ["boom", 0.085], ["audio", 0.082], ["work", 0.078], ["recording", 0.075], ["condenser", 0.07]], [["gauge", 0.083], ["tone", 0.08], ["tension", 0.077], ["string", 0.077], ["tuning", 0.072], ["bridge", 0.072], ["fret", 0.07], ["coating", 0.07]], [["button", 0.081], ["accuracy", 0.079], ["display", 0.077], ["mode", 0.076], ["tuner", 0.072], ["clip", 0.071], ["screen", 0.065], ["headstock", 0.064]], [["work", 0.081], ["plug", 0.054], ["jack", 0.047], ["connector", 0.046], ["reverb", 0.045], ["distortion", 0.045], ["knob", 0.044], ["delay", 0.044]], [["shipping", 0.259], ["packaging", 0.259], ["guitar", 0.192], ["filter", 0.099], ["footswitch", 0.09], ["shure", 0.039], ["behringer", 0.018], ["mic", 0.014]]], "coh": [[2, 0.2], [3, 0.362], [4, 0.448], [5, 0.383], [6, 0.39], [7, 0.422], [8, 0.376]], "summary": [[0, 87, 4.39, 8.05, 12.6], [1, 170, 4.2, 10.59, 24.6], [2, 112, 3.74, 25.0, 16.2], [3, 291, 3.83, 19.59, 42.1], [4, 32, 4.25, 12.5, 4.6]], "worst": 2, "worst_ex": ["Disappointed with the quality for the price. I expected better, the mic feels bad for the home studio. The mode is dull and the accuracy stopped working after a month. The screen is flimsy and the display stopped working after a month.", "The display and the clip work well with my banjo. Nice item, works as described. After a few weeks the display is still good and the battery is fine.", "The display on this one is clean, and I love the battery. Boss makes a nice headstock, I would buy the clip again. Works great, would recommend to anyone."], "theta0": [0.01, 0.35, 0.01, 0.61, 0.02], "docmix": [["I bought this for my pedalboard and the wire is great. Elixir makes a good pack, I would buy the tone again. The connector and the wire work well with my keyboard. Good quality overall, like it a lot.", 4.0, [0.01, 0.35, 0.01, 0.61, 0.02]], ["Good enough for the price, I guess. I like how the footswitch feels, the knob is sturdy for the price. Joyo should fix the overdrive, the distortion is poor.", 3.0, [0.02, 0.03, 0.03, 0.68, 0.24]], ["Very good for the price. Mogami makes a sturdy hum, I would buy the jack again. Hosa makes a sturdy plug, I would buy the jack again.", 5.0, [0.02, 0.02, 0.02, 0.92, 0.02]], ["After a few weeks the delay is still sturdy and the preset is fine. After a few weeks the headstock is still bright and the battery is fine. After a few weeks the display is still solid and the mode is fine. Fast shipping and nice packaging.", 4.0, [0.01, 0.02, 0.47, 0.26, 0.24]], ["Good quality overall, like it a lot. Great recording, I like the condenser too. After a few weeks the chorus is still clean and the effect is fine. I like how the recording feels, the vocal is clean for the price.", 5.0, [0.6, 0.02, 0.02, 0.33, 0.02]], ["Works great, would recommend to anyone. I like how the reverb feels, the chorus is good for the price.", 4.0, [0.03, 0.04, 0.03, 0.85, 0.04]], ["Great value, I love it. The connector and the hum work well with my amp.", 5.0, [0.02, 0.03, 0.03, 0.88, 0.03]], ["The pack and the bridge work well with my acoustic guitar. Good quality overall, like it a lot.", 5.0, [0.03, 0.56, 0.03, 0.07, 0.3]], ["Not happy, the neck is noisy and the fret keeps failing. Bad experience, would not buy again.", 2.0, [0.03, 0.82, 0.03, 0.08, 0.04]], ["Very good for the price. I bought this for my pedalboard and the overdrive is nice. I bought this for my amp and the preset is solid.", 4.0, [0.02, 0.03, 0.03, 0.88, 0.03]], ["Snark makes a amazing mode, I would buy the accuracy again. The mode on this one is sturdy, and I love the button. Works great, would recommend to anyone.", 5.0, [0.21, 0.02, 0.7, 0.04, 0.02]], ["Shure should fix the mic, the filter is cheap. Some good points and some bad ones.", 3.0, [0.02, 0.37, 0.02, 0.05, 0.54]]]};
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function tabs(root,sel,cb){const bs=$$(sel,root);bs.forEach(b=>b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-selected",x===b));cb(b);}));}
+function flow(root,S,render){const fl=$(".flow",root);S.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML="<b>"+(i+1)+"</b>"+s[0]+(s[1]?"<small>"+s[1]+"</small>":"");b.onclick=()=>go(i);fl.appendChild(b);});function go(i){$$("button",fl).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));render(i);}go(0);}
+const secs=$$("section.sec[id]"),links=$$("nav.toc a");
+function onScroll(){const h=document.documentElement;$("#progress").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id;});links.forEach(a=>{const on=a.getAttribute("href")==="#"+cur;a.classList.toggle("on",on);on?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current");});}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+$$(".quiz").forEach(q=>{const opts=JSON.parse(q.dataset.opts),ans=+q.dataset.a;q.innerHTML='<div class="ctitle">Quick check</div><p class="q">'+esc(q.dataset.q)+'</p><div class="opts"></div><div class="fb" hidden role="status"></div>';const box=$(".opts",q),fb=$(".fb",q);
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<strong>"+"ABCD"[i]+".</strong> "+esc(o);b.onclick=()=>{$$(".opt",q).forEach((x,j)=>{x.disabled=true;if(j===ans)x.classList.add("right");});if(i!==ans)b.classList.add("wrong");fb.hidden=false;fb.innerHTML=(i===ans?"<strong>Correct.</strong> ":"<strong>Not quite — the answer is "+"ABCD"[ans]+".</strong> ")+esc(q.dataset.e);};box.appendChild(b);});});
+const TN=["Microphones / recording","Strings (tone, tension)","Tuner (display, clip)","Cables + pedals (mixed)","Mixed: shipping, packaging, brands"];
+const TC=["#B84A12","#7A3210","#D9962F","#9A7B4F","#E07B39"];
+function hbars(el,rows,hl,fmt){const mx=Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>"<div class='bar' style='grid-template-columns:130px 1fr 60px'><span class='l'>"+esc(r[0])+"</span><i style='width:"+r[1]/mx*100+"%;background:"+(hl&&hl(r)?"var(--rust)":"var(--orange-2)")+"'></i><span>"+(fmt?fmt(r[1]):r[1])+"</span></div>").join("");}
+
+/* lens */
+(function(){const docs=D.docmix.slice(0,6);
+ function r(l){$("#lens-grid").innerHTML=docs.map(d=>{const top=d[2].indexOf(Math.max(...d[2]));return "<div class='cardrev'><b>"+(l==="s"?d[1]+" ★ — "+(d[1]>=4?"favourable":d[1]===3?"neutral":"unfavourable"):"Topic: "+TN[top])+"</b><br>"+esc(d[0].length>150?d[0].slice(0,150)+"…":d[0])+"</div>";}).join("");
+  $("#lens-note").textContent=l==="s"?"The thermometer: how people feel (here read from star ratings). It says nothing about which product the review is about.":"The map: what each review is about (its dominant topic from the model in this class). It says nothing about whether the writer is happy.";}
+ tabs($("#lens"),".tab",b=>r(b.dataset.l));r("s");})();
+
+/* fields */
+(function(){const F=[["reviewerID","Anonymous reviewer identifier"],["asin","Product identifier"],["reviewerName","Display name (may be missing)"],["helpful","A pair: [people who found it helpful, total people who voted]"],["reviewText","The full review text"],["overall","Star rating, 1.0 to 5.0"],["summary","Short headline of the review"],["unixReviewTime","Review time as a Unix timestamp"],["reviewTime","Review date as text, such as “05 5, 2014”"]];
+ const tl=$("#fields .tabs");F.forEach((f,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.innerHTML="<code>"+f[0]+"</code>";b.setAttribute("aria-selected",i===4);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));$("#fields .fo").innerHTML="<p style='margin:0'><code>"+f[0]+"</code> — "+f[1]+"</p>";};});$$(".tab",tl)[4].click();
+ const TH={strings:["strings","tone","tension","gauge","coating","fret","neck","tuning","bridge","pack"],cables:["cable","jack","plug","shielding","noise","connector","length","signal","hum","wire"],tuners:["tuner","clip","display","battery","headstock","accuracy","screen","button","reading","mode"],pedals:["pedal","distortion","delay","effect","knob","footswitch","overdrive","reverb","chorus","preset"],microphones:["microphone","stand","recording","vocal","interface","filter","audio","condenser","mic","boom"]};
+ const MW={strings:"25%",cables:"20%",tuners:"15%",pedals:"20%",microphones:"20%"};const tt=$("#th-tabs");
+ Object.keys(TH).forEach((k,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent=k;b.setAttribute("aria-selected",i===0);tt.appendChild(b);b.onclick=()=>{$$(".tab",tt).forEach(x=>x.setAttribute("aria-selected",x===b));show(k);};});
+ function show(k){const r={cables:"15 / 15 / 15 / 25 / 30",tuners:"8 / 10 / 12 / 25 / 45"}[k]||"5 / 5 / 10 / 25 / 55";$("#th-out").innerHTML="<p><strong>Main subject of "+MW[k]+" of reviews.</strong> Rating mix (1★ to 5★, %): "+r+(k==="cables"?" — deliberately worse":"")+".</p>"+TH[k].map(w=>"<span class='tok'>"+w+"</span>").join("");}show("strings");
+ $("#gen-list").innerHTML=D.samples.map(s=>"<div class='cardrev' style='margin-bottom:8px'><b>"+s[0]+" stars · main theme: "+s[1]+"</b><br>"+esc(s[2])+"</div>").join("");})();
+
+/* dq */
+(function(){const S=[["Dates","Convert Unix → datetime"],["Missing","Empty text is unusable"],["Duplicates","Same text counted twice"],["Distributions","Ratings, length, volume"]];
+ const O=["Convert the Unix timestamp to a real datetime and cross-check it against the text date. Agreement near 100% means the dates can be trusted.","A topic model cannot learn from an empty review. 31 reviews had no text and 22 were blank spaces: 53 removed in total.","The same review counted twice inflates its words and distorts topics. Matching on reviewerID + asin + reviewText found 44 exact duplicates; the first copy is kept.","Check ratings, review lengths and review volume over time before modelling."];
+ flow($("#dq"),S,i=>{$("#dq .dqo").innerHTML="<p style='margin:0'>"+O[i]+"</p>";});})();
+/* funnel */
+(function(){const svg=$("#funnel"),W=700,H=210,rows=[["Lines in file",945],["After removing blank/missing text",892],["After removing duplicates",848]];svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","Cleaning funnel: "+rows.map(r=>r[0]+" "+r[1]).join(", "));
+ let h="";rows.forEach((r,i)=>{const w=r[1]/945*(W-60),y=14+i*62;h+="<rect x='20' y='"+y+"' width='"+w+"' height='44' rx='8' fill='"+["#E07B39","#C4561B","#7A3210"][i]+"'/><text x='34' y='"+(y+27)+"' font-size='15' font-weight='700' fill='#fff'>"+r[0]+": "+r[1]+"</text>";});svg.innerHTML=h;})();
+/* eda */
+(function(){const svg=$("#eda");
+ const V={r:[Object.entries(D.rating_counts).map(([k,v])=>[k.replace(".0","")+" ★",v]),"Average rating "+D.avg+". Ratings lean positive, but an average hides what unhappy customers write about."],y:[Object.entries(D.year_counts),"Reviews per year (2014 covers only part of the year)."],p:[D.top_asin.map(a=>[a[0],a[1],a[2]]),"Review count per product id; cables lines have the lowest mean ratings (e.g. B002CAB002: 3.34)."]};
+ function r(k){const rows=V[k][0],mx=Math.max(...rows.map(x=>x[1])),W=700,H=240;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label",rows.map(x=>x[0]+": "+x[1]).join(", "));const bw=Math.min(70,(W-60)/rows.length-14);let h="";
+  rows.forEach((x,i)=>{const bh=x[1]/mx*(H-70),px=40+i*((W-60)/rows.length);h+="<rect x='"+px+"' y='"+(H-40-bh)+"' width='"+bw+"' height='"+bh+"' rx='4' fill='"+(k==="p"&&/CAB/.test(x[0])?"#7A3210":"#E07B39")+"'/><text x='"+(px+bw/2)+"' y='"+(H-46-bh)+"' text-anchor='middle' font-size='13' font-weight='700' fill='#38251A'>"+x[1]+"</text><text x='"+(px+bw/2)+"' y='"+(H-20)+"' text-anchor='middle' font-size='"+(k==="p"?9:13)+"' fill='#38251A'>"+x[0].replace("B00","")+"</text>"+(k==="p"?"<text x='"+(px+bw/2)+"' y='"+(H-8)+"' text-anchor='middle' font-size='10' fill='#6A5442'>"+x[2]+"★</text>":"");});
+  svg.innerHTML=h;$("#eda-note").textContent=V[k][1];}
+ tabs($("#eda-tabs").parentNode,".tab",b=>r(b.dataset.c));r("r");})();
+
+/* preproc */
+(function(){const T=["I bought these <b>Elixir</b> strings for my guitar!! They are NOT cheap, but the tone is great.",D.ex[0],D.ex[1],D.ex[2].join(", ")];
+ const N=["Raw review with HTML.","Light clean: HTML and URLs removed, capitalisation and punctuation kept (this is text_light, used later for POS tagging).","Clean: lowercase, letters only.","Tokens: stop words (including “not”, “but”, “the”, “my”, “they”, “are”) and tokens shorter than 3 letters are dropped. “Elixir” survives as “elixir”."];
+ flow($("#pp"),[["Raw",""],["Light clean","keeps case"],["Lowercase, letters","clean_text"],["Tokens","stop words out"]],i=>{$("#pp-out").textContent=T[i];$("#pp-note").textContent=N[i];});})();
+
+/* freq */
+(function(){const G=new Set(["like","good","great","nice","love","fine","solid","bright","well","still","would"]);hbars("#fq-bars",D.top20,r=>G.has(r[0]));
+ hbars("#sh-bars",Object.entries(D.share).map(([k,v])=>[k,v*100]),null,v=>Math.round(v)+"%");})();
+
+/* pos */
+(function(){const P=D.pos1;function r(k){$("#pos-toks").innerHTML=P.map(t=>{const keep=t[1]==="NOUN"||t[1]==="PROPN";if(k==="np"&&!keep)return "<span class='wchip' style='opacity:.3'>"+esc(t[0])+"<small>"+t[1]+"</small></span>";return "<span class='wchip "+(keep?"p":"")+"'>"+esc(t[0])+"<small>"+t[1]+" · "+esc(t[2])+"</small></span>";}).join("");
+  $("#pos-note").textContent=k==="all"?"Each token: text, POS tag and lemma. “bought” → buy, “is” → be.":"Only tuner, guitar, clip and Boss survive — the subjects. “sturdy” (ADJ) is tone, i.e. sentiment.";}
+ tabs($("#posbox"),".tab",b=>r(b.dataset.k));r("all");
+ const O=[["Priya","PROPN"],["complained","VERB"],["to","ADP"],["FreshCart","PROPN"],["about","ADP"],["eggs","NOUN"],["delivered","VERB"],["in","ADP"],["Koramangala","PROPN"]],L=[["priya","PROPN"],["complained","VERB"],["to","ADP"],["freshcart","NOUN"],["about","ADP"],["eggs","NOUN"],["delivered","VERB"],["in","ADP"],["koramangala","NOUN"]];
+ function c(k){const A=k?L:O;$("#case-toks").innerHTML=A.map((t,i)=>"<span class='wchip "+(O[i][1]!==t[1]?"p":"")+"'>"+esc(t[0])+"<small>"+t[1]+"</small></span>").join("");$("#case-note").textContent=k?"Lowercased: the brand and the place are no longer recognised as proper nouns (highlighted).":"Original: capitalised names are tagged PROPN.";}
+ tabs($("#casebox"),".tab",b=>c(+b.dataset.c));c(0);
+ function ba(v){hbars("#ba-bars",v==="b"?D.before15:D.after15,r=>v==="b"&&["like","good","great","nice","love","fine","solid","bright","well","still","would"].includes(r[0]));$("#ba-note").textContent=v==="b"?"Mostly generic opinion words and verbs.":"Mostly subjects: strings, tone, tension, fret, plug, jack, interface. Some noise remains (“work”, “shipping”, “packaging”), and top proper nouns include brands: "+D.brands.slice(0,5).map(b=>b[0]).join(", ")+".";}
+ tabs($("#ba"),".tab",b=>ba(b.dataset.v));ba("b");
+ const ch=a=>a.map(x=>"<span class='tok'>"+x[0]+" <small>"+x[1]+"</small></span>").join("");$("#adj-lo").innerHTML=ch(D.lowadj);$("#adj-hi").innerHTML=ch(D.highadj);})();
+
+/* plate */
+(function(){const svg=$("#plate");const N=[["a","α",50,40,"Dirichlet prior (alpha)","Controls how mixed each review's topic mixture is. Small alpha: reviews dominated by one or two topics."],["t","θ",230,40,"Topic mixture per review","The document-topic distribution: e.g. cables 0.7, tuners 0.2, strings 0.1."],["z","z",410,40,"Topic of each word","For each word slot, pick a topic according to the review's mixture."],["w","w",590,110,"Observed word","The word actually seen in the review — the only thing LDA observes."],["p","φ",410,190,"Word distribution per topic","The topic-word distribution: how likely each word is within a topic."],["e","η",230,190,"Dirichlet prior (eta)","Controls how spread out each topic's word distribution is. Small eta: topics with few, distinctive words."]];
+ let h="<defs><marker id='ar' markerWidth='8' markerHeight='8' refX='6' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#7A3210'/></marker></defs>";
+ [[0,1],[1,2],[2,3],[5,4],[4,3]].forEach(([a,b])=>{const A=N[a],B=N[b];h+="<line x1='"+(A[2]+34)+"' y1='"+(A[3]+(B[3]-A[3])*0.0+22)+"' x2='"+(B[2]-34)+"' y2='"+(B[3]+22)+"' stroke='#7A3210' stroke-width='2' marker-end='url(#ar)'/>";});
+ N.forEach((n,i)=>{h+="<g class='pnode' tabindex='0' role='button' aria-label='"+n[4]+"' data-i='"+i+"'><"+(i===3?"ellipse cx='"+(n[2])+"' cy='"+(n[3]+22)+"' rx='38' ry='26'":"rect x='"+(n[2]-34)+"' y='"+n[3]+"' width='68' height='44' rx='10'")+"/><text x='"+n[2]+"' y='"+(n[3]+29)+"' text-anchor='middle' font-size='22' font-family='Georgia,serif' fill='#38251A'>"+n[1]+"</text></g>";h+="<text x='"+n[2]+"' y='"+(n[3]+(i>3?68:70))+"' text-anchor='middle' font-size='11' fill='#6A5442'>"+n[4].split(" (")[0]+"</text>";});
+ svg.innerHTML=h;function s(i){$$(".pnode",svg).forEach((g,k)=>g.classList.toggle("sel",k===i));$("#plate-out").innerHTML="<p style='margin:0'><strong>"+N[i][4]+".</strong> "+N[i][5]+"</p>";}
+ $$(".pnode",svg).forEach(g=>{g.addEventListener("click",()=>s(+g.dataset.i));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();s(+g.dataset.i);}});});s(1);})();
+
+/* dirichlet */
+function gam(a){if(a<1)return gam(a+1)*Math.pow(Math.random(),1/a);const d=a-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{const u1=Math.random(),u2=Math.random();x=Math.sqrt(-2*Math.log(u1+1e-12))*Math.cos(2*Math.PI*u2);v=1+c*x;}while(v<=0);v=v*v*v;const u=Math.random();if(Math.log(u+1e-12)<0.5*x*x+d-d*v+d*Math.log(v))return d*v;}}
+function dirich(a,k){const g=Array.from({length:k},()=>gam(a)),s=g.reduce((x,y)=>x+y,0);return g.map(x=>x/s);}
+(function(){const al=$("#al");function r(){const a=Math.pow(10,+al.value);$("#alv").textContent=a<1?a.toFixed(2):a.toFixed(1);
+  let h="";for(let i=0;i<3;i++){const d=dirich(a,5);h+="<div style='display:flex;align-items:flex-end;gap:6px;height:70px;margin:10px 0 0' role='img' aria-label='Sample mixture: "+d.map(x=>x.toFixed(2)).join(", ")+"'>"+d.map((x,j)=>"<div style='flex:1;height:"+Math.max(2,x*66)+"px;background:"+TC[j]+";border-radius:3px 3px 0 0;position:relative'><span style='position:absolute;top:-16px;left:0;right:0;text-align:center;font:11px var(--mono)'>"+x.toFixed(2)+"</span></div>").join("")+"</div>";}
+  $("#dir-rows").innerHTML="<p style='margin:8px 0 0;font-size:14px;color:var(--muted)'>Three sample reviews, five topics each (bar height = topic weight).</p>"+h;
+  let m=0;for(let i=0;i<2000;i++)m+=Math.max(...dirich(a,5));$("#dir-max").textContent=(m/2000).toFixed(2);}
+ al.addEventListener("input",r);$("#dir-re").onclick=r;r();})();
+
+/* phi + generator */
+(function(){const V=["cable","jack","plug","strings","tone","gauge","tuner","clip","battery"],N=["cables","strings","tuners"];const PH=[[.35,.30,.25,.01,.01,.01,.03,.02,.02],[.01,.01,.01,.35,.30,.28,.01,.02,.01],[.01,.01,.01,.02,.03,.02,.35,.30,.25]].map(r=>{const s=r.reduce((a,b)=>a+b,0);return r.map(x=>x/s);});
+ $("#phi").innerHTML="<tr><th></th>"+V.map(v=>"<th>"+v+"</th>").join("")+"</tr>"+PH.map((r,i)=>"<tr><th style='text-align:left'>"+N[i]+"</th>"+r.map(x=>"<td style='background:rgba(224,123,57,"+Math.min(.9,x*2.2).toFixed(2)+")'>"+x.toFixed(2)+"</td>").join("")+"</tr>").join("");
+ const pick=p=>{let u=Math.random(),c=0;for(let i=0;i<p.length;i++){c+=p[i];if(u<c)return i;}return p.length-1;};
+ function g(){const a=+$("#gwa").value,th=dirich(a,3),ws=[];for(let i=0;i<12;i++){const z=pick(th);ws.push([V[pick(PH[z])],z]);}
+  $("#gw-out").innerHTML="<p style='margin:0 0 6px'><strong>Topic mixture:</strong> "+N.map((n,i)=>n+" "+th[i].toFixed(2)).join(" · ")+"</p><div>"+ws.map(w=>"<span class='wchip p' style='border-color:"+TC[w[1]]+"'>"+w[0]+"<small>from "+N[w[1]]+"</small></span>").join("")+"</div>";}
+ $("#gwb").onclick=g;g();})();
+
+/* gensim steps */
+(function(){const S=[["Dictionary","word → id"],["filter_extremes","rare & common out"],["Bag of words","(id, count)"],["Train LDA","5 topics"]];
+ const O=["Drop reviews with fewer than three content words, then build a Dictionary. Here 83 distinct words in the dictionary from 848 cleaned reviews (the generated data has a deliberately small vocabulary).","<code>filter_extremes(no_below=5, no_above=0.5, keep_n=2000)</code> removes words in fewer than 5 reviews (noise) or more than half of them (too generic). 83 → 82 words in this data.","Each review becomes (word id, count) pairs; word order is gone — exactly LDA's assumption. Example, first review: "+D.bow0.map(b=>"("+b[0]+", "+b[1]+")").join(", ")+". 692 reviews used for LDA.","LdaModel with num_topics=5, passes=15, iterations=100, alpha and eta learned (“auto”). Nothing is printed except a confirmation; the learned topics sit in the model object."];
+ flow($("#gs"),S,i=>{$("#gs .gso").innerHTML="<p style='margin:0'>"+O[i]+"</p>";});})();
+
+/* topics */
+(function(){const NOTE=["Interface, stand, microphone, boom, audio, recording, condenser: a clean microphone topic (the word “work” is noise).","Gauge, tone, tension, string, tuning, bridge, fret, coating: a clean strings topic with a clear drop-off.","Button, accuracy, display, mode, tuner, clip, screen, headstock: a clean tuner topic.","Mixes two themes: plug, jack, connector (cables) with reverb, distortion, knob, delay (pedals), plus “work”. A topic that mixes two themes may mean more topics are needed.","A weak topic: shipping, packaging, guitar, filter, footswitch, mic and brand names. Generic and mixed — filtering missed something, or the topic count is wrong."];
+ const tl=$("#tp-tabs");D.topics.forEach((t,i)=>{const b=document.createElement("button");b.className="tab";b.type="button";b.textContent="Topic "+i;b.setAttribute("aria-selected",i===0);tl.appendChild(b);b.onclick=()=>{$$(".tab",tl).forEach(x=>x.setAttribute("aria-selected",x===b));r(i);};});
+ function r(i){const t=D.topics[i],svg=$("#tp-svg"),W=700,H=260,mx=t[0][1];svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","Top words of topic "+i+": "+t.map(w=>w[0]+" "+w[1]).join(", "));
+  svg.innerHTML=t.map((w,k)=>"<text x='120' y='"+(28+k*30)+"' text-anchor='end' font-size='14' fill='#38251A'>"+w[0]+"</text><rect x='130' y='"+(12+k*30)+"' width='"+(w[1]/mx*480)+"' height='22' rx='4' fill='"+TC[i]+"'/><text x='"+(136+w[1]/mx*480)+"' y='"+(28+k*30)+"' font-size='13' fill='#38251A'>"+w[1].toFixed(3)+"</text>").join("");
+  $("#tp-note").innerHTML="<p style='margin:0'><strong>Analyst's reading — "+TN[i]+".</strong> "+NOTE[i]+"</p>";}r(0);
+ const S=[["Read the top words","Look for the common thread"],["Read real reviews","Highest-scoring for the topic"],["Name the topic","Short business name"],["Check for problems","Mixed? Duplicate? Junk?"]];
+ const O=["Read the top 8–10 words of each topic and look for the common thread.","Read a few real reviews that score highest for that topic, to confirm the thread.","Give it a short business name such as “Cable quality and noise” or “Tuner display and battery”.","A topic that <strong>mixes two themes</strong> may mean you need more topics. Two topics that look the same may mean too many. A <strong>junk topic</strong> of generic words means filtering missed something. Topic 3 above is the first kind; topic 4 the last."];
+ flow($("#rt"),S,i=>{$("#rt .rto").innerHTML="<p style='margin:0'>"+O[i]+"</p>";});})();
+
+/* coherence */
+(function(){const svg=$("#coh"),W=640,H=260,L=50,B=44,rows=D.coh,mn=0.15,mx=0.5;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label","Coherence by number of topics: "+rows.map(r=>r[0]+" topics "+r[1]).join(", "));
+ const x=k=>L+(k-2)/6*(W-L-30),y=v=>H-B-(v-mn)/(mx-mn)*(H-B-20);let h="";[0.2,0.3,0.4,0.5].forEach(v=>h+="<line x1='"+L+"' x2='"+(W-20)+"' y1='"+y(v)+"' y2='"+y(v)+"' stroke='#D1C1A3' stroke-dasharray='3 4'/><text x='"+(L-8)+"' y='"+(y(v)+4)+"' text-anchor='end' font-size='12' fill='#6A5442'>"+v.toFixed(1)+"</text>");
+ h+="<polyline fill='none' stroke='#B84A12' stroke-width='3' points='"+rows.map(r=>x(r[0])+","+y(r[1])).join(" ")+"'/>";
+ const best=rows.reduce((a,b)=>b[1]>a[1]?b:a);rows.forEach(r=>{h+="<circle cx='"+x(r[0])+"' cy='"+y(r[1])+"' r='"+(r===best?9:6)+"' fill='"+(r===best?"#7A3210":"#E07B39")+"' stroke='#fff' stroke-width='2'><title>k="+r[0]+": "+r[1]+"</title></circle><text x='"+x(r[0])+"' y='"+(y(r[1])-13)+"' text-anchor='middle' font-size='12' font-weight='700' fill='#38251A'>"+r[1].toFixed(3)+"</text><text x='"+x(r[0])+"' y='"+(H-22)+"' text-anchor='middle' font-size='13' fill='#38251A'>"+r[0]+"</text>";});
+ h+="<text x='"+(W/2)+"' y='"+(H-4)+"' text-anchor='middle' font-size='13' fill='#38251A'>Number of topics</text>";svg.innerHTML=h;
+ $("#coh-note").innerHTML="Coherence (c_v) for k = 2 to 8, same settings. In this run it peaks at <strong>k = "+best[0]+" ("+best[1]+")</strong>, and k = 7 is close behind. If two values of k score almost the same, read the topics and pick the one that is more interpretable and actionable.";})();
+
+/* doc mixture */
+(function(){const s=$("#dm-s");D.docmix.forEach((d,i)=>{const o=document.createElement("option");o.value=i;o.textContent=d[1]+"★ · "+d[0].slice(0,55)+"…";s.appendChild(o);});
+ function r(){const d=D.docmix[+s.value];$("#dm-t").textContent=d[0];$("#dm-b").setAttribute("aria-label","Topic mixture: "+d[2].map((p,i)=>"topic "+i+" "+p).join(", "));$("#dm-b").innerHTML=d[2].map((p,i)=>"<span style='width:"+p*100+"%;background:"+TC[i]+"'>"+(p>=.08?Math.round(p*100)+"%":"")+"</span>").join("");
+  $("#dm-l").innerHTML=d[2].map((p,i)=>"<span style='display:inline-block;margin-right:12px'><span class='sw' style='display:inline-block;width:12px;height:12px;border-radius:3px;background:"+TC[i]+";vertical-align:middle;margin-right:4px'></span>T"+i+" "+TN[i]+": <strong>"+p.toFixed(2)+"</strong></span>").join("")+"<br>Row sums to "+d[2].reduce((a,b)=>a+b,0).toFixed(2)+".";}
+ s.addEventListener("change",r);r();})();
+
+/* business */
+(function(){const S=D.summary;function r(m){const svg=$("#biz-svg"),W=700,H=250,vals=S.map(x=>m==="share"?x[4]:m==="mean"?x[2]:x[3]),mx=m==="mean"?5:Math.max(...vals)*1.15;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("aria-label",S.map((x,i)=>"Topic "+x[0]+": "+vals[i]).join(", "));
+  svg.innerHTML=S.map((x,i)=>{const bh=vals[i]/mx*(H-90),px=40+i*128;return "<rect x='"+px+"' y='"+(H-50-bh)+"' width='80' height='"+bh+"' rx='4' fill='"+TC[x[0]]+"'/><text x='"+(px+40)+"' y='"+(H-56-bh)+"' text-anchor='middle' font-size='14' font-weight='700' fill='#38251A'>"+vals[i]+(m==="mean"?"":"%")+"</text><text x='"+(px+40)+"' y='"+(H-30)+"' text-anchor='middle' font-size='13' fill='#38251A'>Topic "+x[0]+"</text><text x='"+(px+40)+"' y='"+(H-14)+"' text-anchor='middle' font-size='10' fill='#6A5442'>"+TN[x[0]].split(" (")[0].slice(0,22)+"</text>";}).join("");}
+ tabs($("#biz"),".tab",b=>r(b.dataset.m));r("share");
+ $("#biz-tb").innerHTML=S.slice().sort((a,b)=>a[2]-b[2]).map(x=>"<tr><td>T"+x[0]+" · "+TN[x[0]]+"</td><td>"+x[1]+"</td><td>"+x[4]+"%</td><td>"+x[2].toFixed(2)+"</td><td>"+x[3].toFixed(1)+"%</td></tr>").join("");
+ hbars("#asin-bars",D.top_asin.map(a=>[a[0],a[2]]),r=>/CAB/.test(r[0]),v=>v.toFixed(2)+"★");
+ $("#evid").innerHTML=D.worst_ex.map(t=>"<div class='cardrev' style='margin-bottom:8px'><b>Topic "+D.worst+" · strongest examples</b><br>"+esc(t)+"</div>").join("")+"<p style='margin:8px 0 0'>Reading real reviews is the validation step: it confirms the topic means what we think and gives Kabir quotes to show the supplier.</p>";})();
+})();
+</script></body></html>
